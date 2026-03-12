@@ -6,7 +6,10 @@
 
 #include "stm32f1xx_hal.h"
 
+/* ==================== AT24C02 I2C地址定义 ==================== */
+/* AT24C02 I2C写地址: 1010(A2)(A1)(A0)0 = 0xA0, A2/A1/A0均接地 */
 #define AT24C02_WADDR 0xA0U
+/* AT24C02 I2C读地址: 1010(A2)(A1)(A0)1 = 0xA1 */
 #define AT24C02_RADDR 0xA1U
 
 /* Write one byte to the specified EEPROM address. */
@@ -31,3 +34,7 @@ void AT24C02_WriteOTAInfo(void);
 uint8_t ee_CheckOk(void);
 
 #endif
+
+
+
+

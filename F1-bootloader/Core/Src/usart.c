@@ -24,9 +24,12 @@
 
 uint8_t U0_RxBuff[U0_RX_SIZE];
 UCB_CB U0CB;
+static volatile uint32_t s_u0_rx_error_count;
+static volatile uint32_t s_u0_rx_last_error;
 
 /* Restart the USART1 DMA-to-idle receiver on the current write slot. */
 static HAL_StatusTypeDef U0Rx_StartDmaReception(void);
+static void U0Rx_RecoverFromError(UART_HandleTypeDef *huart, uint32_t error);
 
 /* USER CODE END 0 */
 
@@ -164,21 +167,64 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 
 /* USER CODE BEGIN 1 */
 
-/* Restart the USART1 DMA-to-idle receiver on the current write slot. */
+/*
+ * 功能: 在当前环形缓冲区写入槽上重新启动 USART1 的 DMA 空闲接收。
+ * 参数: 无。
+ * 返回: HAL 启动 DMA 接收的状态码。
+ */
 static HAL_StatusTypeDef U0Rx_StartDmaReception(void)
 {
     HAL_StatusTypeDef status;
 
+    /* 让 DMA 直接把新数据写入当前环形槽位的起始地址。 */
     status = HAL_UARTEx_ReceiveToIdle_DMA(&huart1, U0CB.URxDataIN->start, U0_RX_MAX);
     if (status == HAL_OK)
     {
+        /* 半传输中断对按帧接收没有价值，关闭后可减少中断抖动。 */
         __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
     }
 
     return status;
 }
 
-/* Capture one DMA frame, advance the ring buffer, and arm the next transfer. */
+/*
+ * 功能: 清理 USART1 错误状态并立即恢复 DMA 接收。
+ * 参数: huart - 当前 UART 句柄。
+ *       error - UART 错误标志位。
+ * 返回: 无。
+ * 说明: 错误回调中不做阻塞打印，避免影响高速协议接收。
+ */
+static void U0Rx_RecoverFromError(UART_HandleTypeDef *huart, uint32_t error)
+{
+    if ((error & (HAL_UART_ERROR_ORE | HAL_UART_ERROR_NE | HAL_UART_ERROR_FE | HAL_UART_ERROR_PE)) != 0U)
+    {
+        /* 读 SR/DR 可清除 ORE、FE、NE、PE 等串口硬件错误锁存状态。 */
+        __IO uint32_t sr = huart->Instance->SR;
+        __IO uint32_t dr = huart->Instance->DR;
+        UNUSED(sr);
+        UNUSED(dr);
+    }
+
+    if (((error & HAL_UART_ERROR_DMA) != 0U) && (huart->hdmarx != NULL))
+    {
+        /* DMA 传输错误单独清标志，避免接收通道停在错误态。 */
+        __HAL_DMA_CLEAR_FLAG(huart->hdmarx, __HAL_DMA_GET_TE_FLAG_INDEX(huart->hdmarx));
+    }
+
+    /* 停止旧 DMA 会话并重置 HAL 状态机，然后马上恢复接收。 */
+    (void)HAL_UART_DMAStop(huart);
+    huart->RxState = HAL_UART_STATE_READY;
+    huart->ErrorCode = HAL_UART_ERROR_NONE;
+    (void)U0Rx_StartDmaReception();
+}
+
+/*
+ * 功能: 处理 USART1 空闲中断触发的 DMA 接收完成事件。
+ * 参数: huart - 当前 UART 句柄。
+ *       Size - 本次 DMA 接收到的字节数。
+ * 返回: 无。
+ * 说明: 函数会推进环形缓冲区指针，并为下一次接收重新挂载 DMA。
+ */
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
     if (huart->Instance != USART1)
@@ -188,27 +234,32 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 
     if (Size > 0U)
     {
+        /* 记录本段数据长度，并为当前槽位写入结束地址。 */
         U0CB.URxCounter += Size;
         U0CB.URxDataIN->end = &U0_RxBuff[U0CB.URxCounter - 1U];
         U0CB.URxDataIN++;
 
         if (U0CB.URxDataIN > U0CB.URxDataEND)
         {
+            /* 环形描述符用完后回绕到起始槽位继续复用。 */
             U0CB.URxDataIN = &U0CB.URxDataPtr[0];
         }
 
         if ((U0_RX_SIZE - U0CB.URxCounter) >= U0_RX_MAX)
         {
+            /* 当前缓冲区尾部空间足够时，下一帧继续顺序写入。 */
             U0CB.URxDataIN->start = &U0_RxBuff[U0CB.URxCounter];
         }
         else
         {
+            /* 尾部空间不足一个 DMA 窗口时，回到缓冲区起点重新接收。 */
             U0CB.URxDataIN->start = U0_RxBuff;
             U0CB.URxCounter = 0U;
         }
 
         if (U0CB.URxDataIN == U0CB.URxDataOUT)
         {
+            /* 若生产者追上消费者，则丢弃最旧槽位，避免指针重叠。 */
             U0CB.URxDataOUT++;
             if (U0CB.URxDataOUT > U0CB.URxDataEND)
             {
@@ -220,7 +271,11 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     (void)U0Rx_StartDmaReception();
 }
 
-/* Recover the UART/DMA state after line or DMA errors on USART1. */
+/*
+ * 功能: 处理 USART1 的串口或 DMA 错误，并记录错误状态。
+ * 参数: huart - 当前 UART 句柄。
+ * 返回: 无。
+ */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
     uint32_t error;
@@ -231,57 +286,39 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
     }
 
     error = HAL_UART_GetError(huart);
-
-    if ((error & HAL_UART_ERROR_ORE) != 0U)
+    if (error == HAL_UART_ERROR_NONE)
     {
-        __IO uint32_t sr = huart->Instance->SR;
-        __IO uint32_t dr = huart->Instance->DR;
-        UNUSED(sr);
-        UNUSED(dr);
-        printf("UART Overrun Error\r\n");
+        return;
     }
 
-    if ((error & HAL_UART_ERROR_NE) != 0U)
-    {
-        printf("UART Noise Error\r\n");
-    }
-
-    if ((error & HAL_UART_ERROR_FE) != 0U)
-    {
-        printf("UART Frame Error\r\n");
-    }
-
-    if ((error & HAL_UART_ERROR_DMA) != 0U)
-    {
-        printf("UART DMA Error\r\n");
-        if (huart->hdmarx != NULL)
-        {
-            __HAL_DMA_CLEAR_FLAG(huart->hdmarx, __HAL_DMA_GET_TE_FLAG_INDEX(huart->hdmarx));
-        }
-    }
-
-    huart->RxState = HAL_UART_STATE_READY;
-    huart->ErrorCode = HAL_UART_ERROR_NONE;
-
-    HAL_UART_DMAStop(&huart1);
-    HAL_Delay(10);
-    if (U0Rx_StartDmaReception() != HAL_OK)
-    {
-        printf("Failed to restart UART DMA\r\n");
-    }
+    /* 记录最近一次错误码和累计次数，便于后续调试定位。 */
+    s_u0_rx_last_error = error;
+    s_u0_rx_error_count++;
+    U0Rx_RecoverFromError(huart, error);
 }
 
-/* Redirect libc character output to USART1 so printf works in the bootloader. */
+/*
+ * 功能: 重定向标准库单字符输出到 USART1。
+ * 参数: c - 待输出的单个字符。
+ *       f - 标准库文件句柄，占位使用。
+ * 返回: 标准库约定的已输出字符值。
+ */
 int fputc(int c, FILE *f)
 {
     (void)f;
+    /* printf 最终退化为阻塞发送单字节，保证菜单和协议回显顺序稳定。 */
     HAL_UART_Transmit(&huart1, (const uint8_t *)&c, 1U, 0xFFFFU);
     return c;
 }
 
-/* Initialize the receive ring buffer and start the first DMA frame capture. */
+/*
+ * 功能: 初始化串口接收环形缓冲区，并启动首个 DMA 接收。
+ * 参数: 无。
+ * 返回: 无。
+ */
 void U0Rx_PtrInit(void)
 {
+    /* 先清空控制块和物理缓冲区，再重建环形描述符初始状态。 */
     memset(&U0CB, 0, sizeof(U0CB));
     memset(U0_RxBuff, 0, sizeof(U0_RxBuff));
 
@@ -291,6 +328,7 @@ void U0Rx_PtrInit(void)
     U0CB.URxDataIN->start = &U0_RxBuff[0];
     U0CB.URxCounter = 0U;
 
+    /* 把第一段 DMA 接收挂到缓冲区起始位置。 */
     (void)U0Rx_StartDmaReception();
 }
 

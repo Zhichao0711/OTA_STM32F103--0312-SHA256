@@ -37,6 +37,6 @@
 01_freertos_template\boot_zmodem.o: ../Core/Inc/main.h
 01_freertos_template\boot_zmodem.o: ..\Drivers\Hardware\driver_timer.h
 01_freertos_template\boot_zmodem.o: ..\Drivers\Hardware\fmc.h
-01_freertos_template\boot_zmodem.o: ../Core/Inc/usart.h
 01_freertos_template\boot_zmodem.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+01_freertos_template\boot_zmodem.o: ../Core/Inc/usart.h
 01_freertos_template\boot_zmodem.o: ..\Drivers\Hardware\w25q64.h

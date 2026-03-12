@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "usart.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,6 +48,7 @@
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN PFP */
+static void uart_print_fault_reason(uint32_t cfsr, uint32_t hfsr);
 
 /* USER CODE END PFP */
 
@@ -63,33 +65,43 @@ extern TIM_HandleTypeDef htim4;
 
 /* USER CODE BEGIN EV */
 
+/*
+ * 功能: 在汇编入口中取得故障发生时使用的栈指针，并转入 C 处理函数。
+ * 参数: 无。
+ * 返回: 无。
+ */
 __asm void HardFault_Handler(void)
 {
-    IMPORT HardFault_C_Handler  // 声明C函数名
-    TST    lr, #4               // 检查LR.bit2
+    IMPORT HardFault_C_Handler  // 导入 C 级故障处理函数
+    TST    lr, #4               // 判断异常前使用的是 MSP 还是 PSP
     ITE    EQ
-    MRSEQ  r0, MSP              // EQ: 用MSP
-    MRSNE  r0, PSP              // NE: 用PSP
-    B      HardFault_C_Handler  // 跳转到C函数，R0作为参数
+    MRSEQ  r0, MSP              // EQ: 使用主栈指针
+    MRSNE  r0, PSP              // NE: 使用进程栈指针
+    B      HardFault_C_Handler  // 把栈帧地址作为参数传给 C 函数
 }
-// C函数：必须与原函数名不一致，且接受R0传递的指针
+/*
+ * 功能: 保存 HardFault 现场寄存器，并输出故障诊断信息。
+ * 参数: hardfault_args - HardFault 现场栈帧指针。
+ * 返回: 无。
+ * 说明: 函数会尽量把关键信息打印到串口，便于快速定位异常地址。
+ */
 void HardFault_C_Handler(uint32_t *hardfault_args)
 {
-   // 1. 正确读取栈帧（Cortex-M自动压栈顺序）
+    /* 按 Cortex-M 异常栈帧顺序提取故障现场寄存器。 */
     uint32_t stacked_r0   = hardfault_args[0];
     uint32_t stacked_r1   = hardfault_args[1];
     uint32_t stacked_r2   = hardfault_args[2];
     uint32_t stacked_r3   = hardfault_args[3];
     uint32_t stacked_r12  = hardfault_args[4];
     uint32_t stacked_lr   = hardfault_args[5];
-    uint32_t stacked_pc   = hardfault_args[6];  // 关键：出错指令地址
+    uint32_t stacked_pc   = hardfault_args[6];
     uint32_t stacked_psr  = hardfault_args[7];
 
-    // 2. 保存到全局变量（供调试器查看，作为printf崩溃的备份）
+    /* 用静态结构保存故障快照，方便停机后在调试器里直接查看。 */
     static struct {
         uint32_t r0, r1, r2, r3, r12, lr, pc, psr;
         uint32_t cfsr, hfsr, mmfar, bfar, afsr;
-        uint8_t printf_ok;  // 标记printf是否成功
+        uint8_t printf_ok;
     } fault_info = {0};
 
     fault_info.r0  = stacked_r0;
@@ -100,26 +112,24 @@ void HardFault_C_Handler(uint32_t *hardfault_args)
     fault_info.lr  = stacked_lr;
     fault_info.pc  = stacked_pc;
     fault_info.psr = stacked_psr;
-    
-    // 3. 读取核心Fault状态寄存器（查找根本原因）
-    fault_info.cfsr  = SCB->CFSR;   // 0xE000ED28
-    fault_info.hfsr  = SCB->HFSR;   // 0xE000ED2C
-    fault_info.mmfar = SCB->MMFAR;  // 0xE000ED34
-    fault_info.bfar  = SCB->BFAR;   // 0xE000ED38
 
-    // 4. 【危险操作】尝试printf（可能触发二次Fault）
-    //    如果printf崩溃，fault_info数据已保存，调试器可查
-    fault_info.printf_ok = 0;  // 标记未成功
-    
-    // 使用snprintf格式化到缓冲区，减少printf工作量
+    /* 同步保存系统控制块中的故障状态寄存器。 */
+    fault_info.cfsr  = SCB->CFSR;
+    fault_info.hfsr  = SCB->HFSR;
+    fault_info.mmfar = SCB->MMFAR;
+    fault_info.bfar  = SCB->BFAR;
+    fault_info.afsr  = SCB->AFSR;
+    fault_info.printf_ok = 0U;
+
+    /* 先把关键信息拼成一段文本，再统一输出到串口。 */
     char buffer[256];
     snprintf(buffer, sizeof(buffer),
         "\r\n"
         "========== HARD FAULT ==========\r\n"
-        "PC  = 0x%08lX (故障指令地址)\r\n"
-        "LR  = 0x%08lX (返回地址)\r\n"
-        "CFSR= 0x%08lX (可配置Fault状态)\r\n"
-        "HFSR= 0x%08lX (HardFault状态)\r\n"
+        "PC  = 0x%08lX (fault address)\r\n"
+        "LR  = 0x%08lX (return address)\r\n"
+        "CFSR= 0x%08lX (configurable fault)\r\n"
+        "HFSR= 0x%08lX (hard fault status)\r\n"
         "R0  = 0x%08lX\r\n"
         "R1  = 0x%08lX\r\n"
         "R2  = 0x%08lX\r\n"
@@ -131,42 +141,54 @@ void HardFault_C_Handler(uint32_t *hardfault_args)
         fault_info.r0, fault_info.r1, fault_info.r2, fault_info.r3,
         fault_info.r12, fault_info.psr
     );
-    
-    // 尝试输出（如果UART还能工作）
-    printf("%s", buffer);
-    fault_info.printf_ok = 1;  // 标记成功
 
-    // 5. 自动解析故障原因（打印到串口）
+    printf("%s", buffer);
+    fault_info.printf_ok = 1U;
+
+    /* 再输出按位解析后的故障原因，帮助定位具体异常类型。 */
     uart_print_fault_reason(fault_info.cfsr, fault_info.hfsr);
-    
-    // 6. 安全停止：触发调试断点 + 死循环
+
+    /* 触发断点并停在死循环中，方便接上调试器查看现场。 */
     __asm volatile("BKPT #0");
-    while(1) {
-        // 可选：LED闪烁提示（如果printf失败，至少有个灯）
-        // HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
-        // HAL_Delay(500);  // 注意：HAL_Delay可能依赖Systick，在HardFault中可能不准
+    while (1)
+    {
+        /* 如需板上提示，可在这里补充 LED 翻转等最小化动作。 */
     }
 }
-// 辅助函数：解析并打印故障原因（不依赖printf）
-void uart_print_fault_reason(uint32_t cfsr, uint32_t hfsr)
+/*
+ * 功能: 根据 CFSR 和 HFSR 的位定义输出故障原因分析。
+ * 参数: cfsr - 可配置故障状态寄存器值。
+ *       hfsr - HardFault 状态寄存器值。
+ * 返回: 无。
+ */
+static void uart_print_fault_reason(uint32_t cfsr, uint32_t hfsr)
 {
-    printf("---- 故障原因分析 ----\r\n");
-    
-    // 解析CFSR（Configuable Fault Status Register）
-    if(cfsr & (1 << 0))  printf("  [X] IACCVIOL: 指令访问冲突（非法PC跳转）\r\n");
-    if(cfsr & (1 << 1))  printf("  [X] DACCVIOL: 数据访问冲突（非法内存读写）\r\n");
-    if(cfsr & (1 << 3))  printf("  [X] MUNSTKERR: 异常返回时堆栈错误\r\n");
-    if(cfsr & (1 << 7))  printf("  [X] STKERR: 异常压栈错误 -> 栈溢出!\r\n");
-    if(cfsr & (1 << 8))  printf("  [X] UNSTKERR: 异常出栈错误\r\n");
-    if(cfsr & (1 << 9))  printf("  [X] PRECISERR: 精确总线错误（地址在BFAR中）\r\n");
-    if(cfsr & (1 << 10)) printf("  [X] IMPRECISERR: 非精确总线错误（写缓冲导致）\r\n");
-    if(cfsr & (1 << 11)) printf("  [X] BFARVALID: 总线错误地址有效（见BFAR）\r\n");
-    
-    // 解析HFSR（HardFault Status Register）
-    if(hfsr & (1 << 30)) printf("  [X] FORCED: 其他Fault被强制升级为HardFault\r\n");
-    if(hfsr & (1 << 31)) printf("  [X] DEBUGEVT: 调试事件（忽略）\r\n");
-    
-    printf("请用Keil反汇编PC地址，定位故障代码\r\n");
+    printf("---- Fault Decode ----\r\n");
+
+    /* 先解析 CFSR 中最常见的访存和堆栈故障位。 */
+    if ((cfsr & (1UL << 0)) != 0U)  printf("  [X] IACCVIOL: instruction access violation.\r\n");
+    if ((cfsr & (1UL << 1)) != 0U)  printf("  [X] DACCVIOL: data access violation.\r\n");
+    if ((cfsr & (1UL << 3)) != 0U)  printf("  [X] MUNSTKERR: unstacking from exception failed.\r\n");
+    if ((cfsr & (1UL << 4)) != 0U)  printf("  [X] MSTKERR: stacking for exception entry failed.\r\n");
+    if ((cfsr & (1UL << 7)) != 0U)  printf("  [X] MMARVALID: MMFAR holds a valid fault address.\r\n");
+    if ((cfsr & (1UL << 8)) != 0U)  printf("  [X] IBUSERR: instruction bus error.\r\n");
+    if ((cfsr & (1UL << 9)) != 0U)  printf("  [X] PRECISERR: precise data bus error.\r\n");
+    if ((cfsr & (1UL << 10)) != 0U) printf("  [X] IMPRECISERR: imprecise data bus error.\r\n");
+    if ((cfsr & (1UL << 11)) != 0U) printf("  [X] UNSTKERR: bus fault on exception return.\r\n");
+    if ((cfsr & (1UL << 12)) != 0U) printf("  [X] STKERR: bus fault on exception entry.\r\n");
+    if ((cfsr & (1UL << 15)) != 0U) printf("  [X] BFARVALID: BFAR holds a valid fault address.\r\n");
+    if ((cfsr & (1UL << 16)) != 0U) printf("  [X] UNDEFINSTR: undefined instruction.\r\n");
+    if ((cfsr & (1UL << 17)) != 0U) printf("  [X] INVSTATE: invalid EPSR or execution state.\r\n");
+    if ((cfsr & (1UL << 18)) != 0U) printf("  [X] INVPC: invalid exception return address.\r\n");
+    if ((cfsr & (1UL << 19)) != 0U) printf("  [X] NOCP: coprocessor access fault.\r\n");
+    if ((cfsr & (1UL << 24)) != 0U) printf("  [X] UNALIGNED: unaligned memory access.\r\n");
+    if ((cfsr & (1UL << 25)) != 0U) printf("  [X] DIVBYZERO: divide by zero.\r\n");
+
+    /* 再输出 HFSR 的总线升级信息，判断是否为被强制升级的 HardFault。 */
+    if ((hfsr & (1UL << 30)) != 0U) printf("  [X] FORCED: configurable fault escalated to HardFault.\r\n");
+    if ((hfsr & (1UL << 31)) != 0U) printf("  [X] DEBUGEVT: debug event triggered HardFault.\r\n");
+
+    printf("Check PC/LR with the map file or debugger to locate the failing code path.\r\n");
 }
 /* USER CODE END EV */
 

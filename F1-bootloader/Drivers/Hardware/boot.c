@@ -1,4 +1,4 @@
-ï»¿#include "boot.h"
+#include "boot.h"
 #include "main.h"
 #include "AT24C02.h"
 #include "iic.h"
@@ -14,9 +14,9 @@
 #include "driver_timer.h"
 
 /*
-ä»»åŠ¡1ï¼šè®¾ç½®spï¼šAåŒºåŸŸï¼Œèµ·å§‹åœ°å€0x08007000ï¼Œç»™åˆ°sp
-ä»»åŠ¡2ï¼šè®¾ç½®pcï¼ŒAåŒºèµ·å§‹ä½ç½®0x08007000+4.æ”¹ä¸ºpc
-ä»»åŠ¡3ï¼šè·³è½¬ä¹‹å‰è®°å¾—æŠŠBåŒºç”¨åˆ°çš„å¤–è®¾ï¼Œå¯„å­˜å™¨å¤ä½å•Šï¼ï¼ï¼
+ÈÎÎñ1£ºÉèÖÃsp£ºAÇøÓò£¬ÆğÊ¼µØÖ·0x08007000£¬¸øµ½sp
+ÈÎÎñ2£ºÉèÖÃpc£¬AÇøÆğÊ¼Î»ÖÃ0x08007000+4.¸ÄÎªpc
+ÈÎÎñ3£ºÌø×ªÖ®Ç°¼ÇµÃ°ÑBÇøÓÃµ½µÄÍâÉè£¬¼Ä´æÆ÷¸´Î»°¡£¡£¡£¡
 */
 
 typedef enum
@@ -52,6 +52,8 @@ static void BootLoader_HandleZModemExternalCommand(const BootLoaderCmdEntry *ent
 static void BootLoader_HandleYModemAppCommand(const BootLoaderCmdEntry *entry);
 static void BootLoader_HandleYModemExternalCommand(const BootLoaderCmdEntry *entry);
 static void BootLoader_HandleHelpCommand(const BootLoaderCmdEntry *entry);
+static void BootLoader_HandleAbortCommand(const BootLoaderCmdEntry *entry);
+static void BootLoader_HandleEraseBackupCommand(const BootLoaderCmdEntry *entry);
 static uint8_t BootLoader_Enter(uint8_t timeout);
 static void BootLoader_Info(void);
 static void BootLoader_Event(uint8_t *data, uint16_t len);
@@ -82,6 +84,10 @@ static const BootLoaderCmdEntry g_boot_cmd_table[] =
     { '9', BootLoader_HandleZModemExternalCommand },
     { 'y', BootLoader_HandleYModemAppCommand },
     { 'Y', BootLoader_HandleYModemExternalCommand },
+    { 'q', BootLoader_HandleAbortCommand },
+    { 'Q', BootLoader_HandleAbortCommand },
+    { 'd', BootLoader_HandleEraseBackupCommand },
+    { 'D', BootLoader_HandleEraseBackupCommand },
     { 'h', BootLoader_HandleHelpCommand },
     { 'H', BootLoader_HandleHelpCommand },
     { '?', BootLoader_HandleHelpCommand }
@@ -95,60 +101,51 @@ static const BootLoaderEventEntry g_boot_event_table[] =
     { CMD_5_FLAG, CMD_5_FLAG, BootLoader_HandleCmd5Event },
     { CMD_6_FLAG, CMD_6_FLAG, BootLoader_HandleCmd6Event }
 };
-/**
- * @brief Bootloaderæ ¸å¿ƒåˆ†æ”¯æ§åˆ¶å‡½æ•°
- * @note ç³»ç»Ÿå¯åŠ¨æ—¶é¦–å…ˆæ‰§è¡Œæ­¤å‡½æ•°ï¼Œå†³å®šæ˜¯è¿›å…¥åº”ç”¨ç¨‹åºè¿˜æ˜¯Bootloaderå‘½ä»¤è¡Œ
- * @param æ— 
- * @retval æ— 
+/*
+ * ¹¦ÄÜ: ¾ö¶¨Æô¶¯ºó½øÈë Bootloader ÃüÁîĞĞ»¹ÊÇÖ±½ÓÌø×ªµ½ APP A¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
+ * ËµÃ÷: º¯Êı»áÏÈ¼ì²âÈÈ¼ü£¬ÔÙ½áºÏ OTA ±êÖ¾¾ö¶¨ºóĞøÁ÷³Ì¡£
  */
-/* Decide whether to stay in the boot menu or jump directly to APP A. */
 void BootLoader_Brance(void)
 {
-    /* 
-     * BootLoader_Enter(20)ï¼šç­‰å¾…ç”¨æˆ·è¾“å…¥ï¼Œå‚æ•°20è¡¨ç¤ºç­‰å¾…2ç§’(20Ã—100ms)
-     * å¦‚æœç”¨æˆ·åœ¨2ç§’å†…è¾“å…¥å°å†™å­—æ¯'w'ï¼Œå‡½æ•°è¿”å›1(è¿›å…¥Bootloaderå‘½ä»¤è¡Œ)
-     * å¦åˆ™è¿”å›0(ç»§ç»­æ‰§è¡Œåç»­é€»è¾‘)
-     */
+    /* Î´¼ì²âµ½ÈÈ¼üÊ±ÓÅÏÈ¸ù¾İ OTA ±êÖ¾¾ö¶¨ÊÇ·ñ×Ô¶¯Éı¼¶»òÌø×ª APP¡£ */
     if(BootLoader_Enter(30) == 0){
-        /* æ£€æŸ¥OTAæ ‡å¿—æ˜¯å¦è¢«è®¾ç½® */
         if(OTA_Info.OTA_flag == OTA_SET_FLAG){
-            /* OTAæ ‡å¿—å·²è®¾ç½®ï¼Œå‡†å¤‡è¿›è¡ŒOTAæ›´æ–° */
-            printf("OTAæ›´æ–°\r\n");
-            BootStaFlag |= UPDATA_A_FLAG;       /* è®¾ç½®æ›´æ–°çŠ¶æ€æ ‡å¿— */
-            UpdataA.W25Q64_BlockNum = 0;        /* åˆå§‹åŒ–å¤–éƒ¨Flashå—ç¼–å· */
+            printf("OTA update pending\r\n");
+            BootStaFlag |= UPDATA_A_FLAG;
+            UpdataA.W25Q64_BlockNum = 0;
         }
         else{
-            /* OTAæ ‡å¿—æœªè®¾ç½®ï¼Œè·³è½¬åˆ°åº”ç”¨ç¨‹åºAåŒº */
-            printf("OTAè·³è½¬\r\n");
-            LOAD_A(ST32F1_A_START_ADDR);        /* è·³è½¬åˆ°åº”ç”¨ç¨‹åºèµ·å§‹åœ°å€ */
+            /* Ã»ÓĞ´ıÉı¼¶¾µÏñÊ±Ö±½Ó³¢ÊÔÌø×ªµ½ APP A¡£ */
+            printf("Jump to APP A\r\n");
+            LOAD_A(ST32F1_A_START_ADDR);
         }
     } 
     /* 
-     * ä»¥ä¸‹ä»£ç åœ¨ä¸¤ç§æƒ…å†µä¸‹æ‰§è¡Œï¼š
-     * 1. ç”¨æˆ·åœ¨2ç§’å†…è¾“å…¥äº†'w'
-     * 2. åº”ç”¨ç¨‹åºè·³è½¬å¤±è´¥
+     * ÒÔÏÂ´úÂëÔÚÁ½ÖÖÇé¿öÏÂÖ´ĞĞ£º
+     * 1. ÓÃ»§ÔÚ2ÃëÄÚÊäÈëÁË'w'
+     * 2. Ó¦ÓÃ³ÌĞòÌø×ªÊ§°Ü
      */
-    printf("è¿›å…¥Bootloaderå‘½ä»¤è¡Œ\r\n");
-    BootLoader_Info();     /* æ˜¾ç¤ºBootloaderå‘½ä»¤èœå• */
+    printf("Enter bootloader CLI\r\n");
+    BootLoader_Info();
 }
-/**
- * @brief Bootloaderè¿›å…¥æ£€æµ‹å‡½æ•°
- * @note ç­‰å¾…ç”¨æˆ·åœ¨æŒ‡å®šæ—¶é—´å†…è¾“å…¥ç‰¹å®šå­—ç¬¦ï¼Œå†³å®šæ˜¯å¦è¿›å…¥Bootloaderå‘½ä»¤è¡Œ
- * @param timeout è¶…æ—¶æ—¶é—´åŸºæ•°ï¼Œå•ä½ä¸º100msï¼ˆæ€»ç­‰å¾…æ—¶é—´ = timeout * 100msï¼‰
- * @retval 1 - ç”¨æˆ·è¾“å…¥'w'ï¼Œè¿›å…¥Bootloaderå‘½ä»¤è¡Œ
- *         0 - è¶…æ—¶æœªè¾“å…¥ï¼Œç»§ç»­æ‰§è¡Œåº”ç”¨ç¨‹åº
+/*
+ * ¹¦ÄÜ: ÔÚÏŞ¶¨Ê±¼äÄÚÂÖÑ¯´®¿Ú½ÓÊÕ»º³åÇø£¬¼ì²âÓÃ»§ÊÇ·ñÊäÈë½øÈë Bootloader µÄÈÈ¼ü¡£
+ * ²ÎÊı: timeout - ³¬Ê±¼ÆÊıÖµ¡£
+ * ·µ»Ø: 8 Î»×´Ì¬Öµ»ò²¼¶û½á¹û¡£
+ * ËµÃ÷: timeout ²ÎÊıÒÔ 100 ms Îªµ¥Î»¡£
  */
-/* Watch the UART RX queue for the boot-menu hotkey during startup. */
 static uint8_t BootLoader_Enter(uint8_t timeout)
 {
     uint16_t len;
     uint16_t index;
 
-    /* æ‰“å°æç¤ºä¿¡æ¯ï¼Œå‘ŠçŸ¥ç”¨æˆ·åœ¨æŒ‡å®šæ—¶é—´å†…è¾“å…¥'w'è¿›å…¥Bootloader */
-    printf("%d mså†…ï¼Œè¾“å…¥å°å†™å­—æ¯wï¼Œè¿›å…¥Bootloaderå‘½ä»¤è¡Œ\r\n", timeout * 100);
+    printf("Press 'w' within %d ms to enter bootloader CLI\r\n", timeout * 100);
 
     while (timeout--)
     {
+        /* ÔÚ³¬Ê±´°¿ÚÄÚÂÖÑ¯»·ĞÎ»º³åÇø£¬²éÕÒÊÇ·ñÊäÈëÁËÈÈ¼ü×Ö·û w¡£ */
         while (U0CB.URxDataOUT != U0CB.URxDataIN)
         {
             len = U0CB.URxDataOUT->end - U0CB.URxDataOUT->start + 1U;
@@ -156,6 +153,7 @@ static uint8_t BootLoader_Enter(uint8_t timeout)
             {
                 if (U0CB.URxDataOUT->start[index] == 'w')
                 {
+                    /* ÃüÖĞÈÈ¼üºóÏû·Ñµ±Ç°Ö¡²¢Á¢¼´½øÈë Bootloader ²Ëµ¥¡£ */
                     U0CB.URxDataOUT++;
                     if (U0CB.URxDataOUT > U0CB.URxDataEND)
                     {
@@ -177,40 +175,51 @@ static uint8_t BootLoader_Enter(uint8_t timeout)
 
     return 0U;
 }
-/**
- * @brief Bootloaderå‘½ä»¤èœå•æ˜¾ç¤ºå‡½æ•°
- * @note åœ¨è¿›å…¥Bootloaderå‘½ä»¤è¡Œæ—¶è°ƒç”¨ï¼Œæ˜¾ç¤ºæ‰€æœ‰å¯ç”¨çš„æ“ä½œé€‰é¡¹
- * @param æ— 
- * @retval æ— 
+/*
+ * ¹¦ÄÜ: Êä³öµ±Ç° Bootloader Ö§³ÖµÄÃüÁî²Ëµ¥¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
  */
-/* Print the currently supported bootloader command menu. */
 static void BootLoader_Info(void)
 {
-    printf("\r\n");                            /* è¾“å‡ºç©ºè¡Œï¼Œç¾åŒ–æ˜¾ç¤º */
-    printf("[1] æ“¦é™¤AåŒº \r\n");                 /* æ˜¾ç¤ºé€‰é¡¹1ï¼šæ“¦é™¤Flash AåŒºåŸŸ */
-    printf("[2] ä¸²å£IAPä¸‹è½½AåŒºç¨‹åº \r\n");       /* æ˜¾ç¤ºé€‰é¡¹2ï¼šé€šè¿‡ä¸²å£IAPæ–¹å¼ä¸‹è½½ç¨‹åºåˆ°AåŒº */
-    printf("[3] è®¾ç½®OTAç‰ˆæœ¬å· \r\n");           /* æ˜¾ç¤ºé€‰é¡¹3ï¼šè®¾ç½®OTAæ›´æ–°çš„ç‰ˆæœ¬å· */
-    printf("[4] æŸ¥è¯¢OTAç‰ˆæœ¬å· \r\n");           /* æ˜¾ç¤ºé€‰é¡¹4ï¼šæŸ¥è¯¢å½“å‰OTAç‰ˆæœ¬å· */
-    printf("[5] å‘å¤–éƒ¨Flashä¸‹è½½ç¨‹åº \r\n");     /* æ˜¾ç¤ºé€‰é¡¹5ï¼šå°†ç¨‹åºä¸‹è½½åˆ°å¤–éƒ¨Flash(W25Q64) */
-    printf("[6] ä½¿ç”¨å¤–éƒ¨Flashå†…éƒ¨ç¨‹åº \r\n");   /* æ˜¾ç¤ºé€‰é¡¹6ï¼šä½¿ç”¨å¤–éƒ¨Flashä¸­å­˜å‚¨çš„ç¨‹åº */
-    printf("[7] è½¯ä»¶é‡å¯ \r\n");               /* æ˜¾ç¤ºé€‰é¡¹7ï¼šæ‰§è¡Œè½¯ä»¶é‡å¯æ“ä½œ */
-    printf("[8] ZMODEMä¸‹è½½AåŒºç¨‹åº \r\n");
-    printf("[9] ZMODEMä¸‹è½½åˆ°W25Q64 \r\n");
+    printf("\r\n");
+    printf("[1] Erase APP A\r\n");
+    printf("[2] XMODEM download APP A\r\n");
+    printf("[3] Set OTA version\r\n");
+    printf("[4] Query OTA version\r\n");
+    printf("[5] XMODEM download to W25Q64\r\n");
+    printf("[6] Copy image from W25Q64 to APP A\r\n");
+    printf("[7] Software reset\r\n");
+    printf("[8] ZMODEM download APP A\r\n");
+    printf("[9] ZMODEM download to W25Q64\r\n");
     printf("[y] YMODEM download APP A \r\n");
     printf("[Y] YMODEM download W25Q64 \r\n");
-    printf("[h] æ˜¾ç¤ºæ‰©å±•å‘½ä»¤ \r\n");
+    printf("[q] Abort current transfer\r\n");
+    printf("[d] Erase W25Q64 backup blocks 1~9\r\n");
+    printf("[h] Show help\r\n");
 }
 
-/* Reset all bootloader protocol handlers to a known idle state. */
+/*
+ * ¹¦ÄÜ: ÖØÖÃ Bootloader ¸÷Ğ­ÒéÄ£¿éµÄ×´Ì¬£¬²¢»Ö¸´ÃüÁî×´Ì¬»ú³õÊ¼Öµ¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 void BootLoader_Init(void)
 {
+    /* Í¬²½Çå¿ÕÃüÁî×´Ì¬»úºÍÈıÖÖÎÄ¼ş´«ÊäĞ­ÒéµÄÉÏÏÂÎÄ¡£ */
     s_boot_cmd_state = BOOT_CMD_EXT_STATE_IDLE;
     BootXModem_Reset();
     BootYModem_Reset();
     BootZModem_Reset();
 }
 
-/* Route one UART frame into the currently active command or protocol handler. */
+/*
+ * ¹¦ÄÜ: ¸ù¾İµ±Ç°×´Ì¬°ÑÒ»Ö¡´®¿ÚÊı¾İ·Ö·¢¸ø²Ëµ¥»òĞ­Òé´¦ÀíÆ÷¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ * ËµÃ÷: º¯Êı»áÓÅÏÈ°ÑÊı¾İ½»¸øµ±Ç°¼¤»îµÄ´«ÊäĞ­Òé£¬±ÜÃâ²Ëµ¥ÃüÁî´ò¶ÏÏÂÔØÁ÷³Ì¡£
+ */
 void BootLoader_ProcessFrame(uint8_t *data, uint16_t len)
 {
     uint8_t command;
@@ -221,6 +230,32 @@ void BootLoader_ProcessFrame(uint8_t *data, uint16_t len)
         return;
     }
 
+    if ((BootLoader_TryGetSingleCommand(data, len, &command) != 0U) &&
+        ((command == 'q') || (command == 'Q')))
+    {
+        if (BootYModem_IsActive() != 0U)
+        {
+            BootYModem_Abort();
+            BootLoader_Info();
+            return;
+        }
+
+        if (BootZModem_IsActive() != 0U)
+        {
+            BootZModem_Abort();
+            BootLoader_Info();
+            return;
+        }
+
+        if ((BootStaFlag & (IAP_XMODEMC_FLAG | IAP_XMODEMD_FLAG | CMD5_XMODEM_FLAG)) != 0U)
+        {
+            BootXModem_Abort();
+            BootLoader_Info();
+            return;
+        }
+    }
+
+    /* Ğ­ÒéÏÂÔØ½øĞĞÖĞÊ±£¬Êı¾İ±ØĞëÓÅÏÈ½»¸ø¶ÔÓ¦Ğ­Òé²ã£¬±ÜÃâ±»²Ëµ¥Îó½âÎö¡£ */
     if (BootYModem_IsActive() != 0U)
     {
         BootYModem_ProcessBytes(data, len);
@@ -235,12 +270,14 @@ void BootLoader_ProcessFrame(uint8_t *data, uint16_t len)
         return;
     }
 
+    /* ÕıÔÚµÈ´ı¿éºÅÊäÈëÊ±£¬µ±Ç°Ö¡Ö»ÓÃÓÚÍê³É¹ÒÆğÃüÁî¡£ */
     if (s_boot_cmd_state != BOOT_CMD_EXT_STATE_IDLE)
     {
         BootLoader_ProcessPendingCommandState(data, len);
         return;
     }
 
+    /* ´«Í³ÃüÁîÁ÷³ÌÍ¨¹ı BootStaFlag ½øÈëÊÂ¼şÄ£Ê½£¬Ö±µ½¶ÔÓ¦×´Ì¬ÇåÁã¡£ */
     if (BootStaFlag != 0U)
     {
         BootLoader_Event(data, len);
@@ -256,6 +293,7 @@ void BootLoader_ProcessFrame(uint8_t *data, uint16_t len)
         return;
     }
 
+    /* ²Ëµ¥¿ÕÏĞÊ±°Ñµ¥×Ö·ûÃüÁîÓ³Éäµ½¶ÔÓ¦´¦Àíº¯Êı¡£ */
     for (index = 0U; index < (sizeof(g_boot_cmd_table) / sizeof(g_boot_cmd_table[0])); index++)
     {
         if (g_boot_cmd_table[index].command == command)
@@ -269,20 +307,31 @@ void BootLoader_ProcessFrame(uint8_t *data, uint16_t len)
     BootLoader_Info();
 }
 
-/* Run periodic background polling for XMODEM, YMODEM, and ZMODEM. */
+/*
+ * ¹¦ÄÜ: ÖÜÆÚĞÔÂÖÑ¯ XMODEM¡¢YMODEM ºÍ ZMODEM µÄºóÌ¨³¬Ê±Âß¼­¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
+ * ËµÃ÷: Ó¦ÔÚÖ÷Ñ­»·ÖĞ³ÖĞøµ÷ÓÃ¡£
+ */
 void BootLoader_BackgroundTask(void)
 {
+    /* ÈıÖÖĞ­Òé¶¼¿ÉÄÜĞèÒª³¬Ê±ÂÖÑ¯»òÎÕÊÖÖØ·¢£¬Òò´ËºóÌ¨Í³Ò»µ÷¶È¡£ */
     BootXModem_Poll();
     BootYModem_Poll();
     BootZModem_Poll();
     BootLoader_HandleProtocolNotifications();
 }
 
-/* Forward a simple one-byte menu command into the legacy event dispatcher. */
+/*
+ * ¹¦ÄÜ: °Ñ¼òµ¥²Ëµ¥ÃüÁî×ª½»¸øÔ­ÓĞÊÂ¼ş·Ö·¢Âß¼­´¦Àí¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleLegacyCommandEntry(const BootLoaderCmdEntry *entry)
 {
     uint8_t command_buffer[1];
 
+    /* ¾É°æÃüÁîÈÔ×ß BootStaFlag ÊÂ¼şÍ¨µÀ£¬±£³ÖÔ­ÏÈĞĞÎª¼æÈİ¡£ */
     command_buffer[0] = entry->command;
     BootLoader_Event(command_buffer, 1U);
 
@@ -292,7 +341,11 @@ static void BootLoader_HandleLegacyCommandEntry(const BootLoaderCmdEntry *entry)
     }
 }
 
-/* Start a ZMODEM download that writes directly to APP A. */
+/*
+ * ¹¦ÄÜ: Æô¶¯Ö±½ÓĞ´Èë APP A µÄ ZMODEM ÏÂÔØÁ÷³Ì¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleZModemAppCommand(const BootLoaderCmdEntry *entry)
 {
     BootZModemConfig config;
@@ -306,7 +359,11 @@ static void BootLoader_HandleZModemAppCommand(const BootLoaderCmdEntry *entry)
     BootZModem_Start(&config);
 }
 
-/* Ask the user which external flash block should receive the ZMODEM image. */
+/*
+ * ¹¦ÄÜ: ÌáÊ¾ÓÃ»§ÊäÈë ZMODEM ÏÂÔØÊ¹ÓÃµÄÍâ²¿ Flash ¿éºÅ¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleZModemExternalCommand(const BootLoaderCmdEntry *entry)
 {
     (void)entry;
@@ -315,7 +372,11 @@ static void BootLoader_HandleZModemExternalCommand(const BootLoaderCmdEntry *ent
     printf("Select W25Q64 block number for ZMODEM download (1~9).\r\n");
 }
 
-/* Start a YMODEM download that writes directly to APP A. */
+/*
+ * ¹¦ÄÜ: Æô¶¯Ö±½ÓĞ´Èë APP A µÄ YMODEM ÏÂÔØÁ÷³Ì¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleYModemAppCommand(const BootLoaderCmdEntry *entry)
 {
     BootYModemConfig config;
@@ -329,7 +390,11 @@ static void BootLoader_HandleYModemAppCommand(const BootLoaderCmdEntry *entry)
     BootYModem_Start(&config);
 }
 
-/* Ask the user which external flash block should receive the YMODEM image. */
+/*
+ * ¹¦ÄÜ: ÌáÊ¾ÓÃ»§ÊäÈë YMODEM ÏÂÔØÊ¹ÓÃµÄÍâ²¿ Flash ¿éºÅ¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleYModemExternalCommand(const BootLoaderCmdEntry *entry)
 {
     (void)entry;
@@ -338,14 +403,76 @@ static void BootLoader_HandleYModemExternalCommand(const BootLoaderCmdEntry *ent
     printf("Select W25Q64 block number for YMODEM download (1~9).\r\n");
 }
 
-/* Reprint the help menu for help aliases such as h, H, and ?. */
+/*
+ * ¹¦ÄÜ: ÖØĞÂÏÔÊ¾ Bootloader °ïÖú²Ëµ¥¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleHelpCommand(const BootLoaderCmdEntry *entry)
 {
     (void)entry;
     BootLoader_Info();
 }
 
-/* Extract one non-whitespace command byte from a received frame. */
+/*
+ * ¹¦ÄÜ: ÊÖ¶¯ÖĞÖ¹µ±Ç°´«ÊäĞ­Òé£¬»òÔÚ¿ÕÏĞÊ±ÌáÊ¾Ã»ÓĞ¿ÉÖĞÖ¹µÄ»á»°¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
+static void BootLoader_HandleAbortCommand(const BootLoaderCmdEntry *entry)
+{
+    (void)entry;
+
+    if (BootYModem_IsActive() != 0U)
+    {
+        BootYModem_Abort();
+    }
+    else if (BootZModem_IsActive() != 0U)
+    {
+        BootZModem_Abort();
+    }
+    else if ((BootStaFlag & (IAP_XMODEMC_FLAG | IAP_XMODEMD_FLAG | CMD5_XMODEM_FLAG)) != 0U)
+    {
+        BootXModem_Abort();
+    }
+    else
+    {
+        printf("No active transfer to abort.\r\n");
+    }
+
+    BootLoader_Info();
+}
+
+/*
+ * ¹¦ÄÜ: ²Á³ı W25Q64 ±¸·İÇø¿é£¬²¢Çå¿Õ¶ÔÓ¦µÄ¾µÏñ³¤¶È¼ÇÂ¼¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
+static void BootLoader_HandleEraseBackupCommand(const BootLoaderCmdEntry *entry)
+{
+    uint8_t block_num;
+
+    (void)entry;
+
+    printf("Erase W25Q64 backup blocks 1~9...\r\n");
+    for (block_num = 1U; block_num <= 9U; block_num++)
+    {
+        OTA_Info.Firelen[block_num] = 0U;
+        W25Q64_Erase64K(block_num);
+    }
+    AT24C02_WriteOTAInfo();
+    printf("W25Q64 backup blocks erased.\r\n");
+    BootLoader_Info();
+}
+
+/*
+ * ¹¦ÄÜ: ´ÓÒ»Ö¡´®¿ÚÊı¾İÖĞÌáÈ¡µ¥¸öÓĞĞ§ÃüÁî×Ö·û£¬²¢¹ıÂË¿Õ°××Ö·û¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ *       command - ÃüÁî×Ö½Ú»òÃüÁî×Ö·û¡£
+ * ·µ»Ø: 8 Î»×´Ì¬Öµ»ò²¼¶û½á¹û¡£
+ * ËµÃ÷: µ±Ò»Ö¡ÖĞ´æÔÚ¶à¸öÓĞĞ§×Ö·ûÊ±£¬º¯Êı»áÅĞ¶¨ÎªÎŞĞ§ÊäÈë¡£
+ */
 static uint8_t BootLoader_TryGetSingleCommand(const uint8_t *data, uint16_t len, uint8_t *command)
 {
     uint16_t index;
@@ -379,7 +506,14 @@ static uint8_t BootLoader_TryGetSingleCommand(const uint8_t *data, uint16_t len,
     return 1U;
 }
 
-/* Validate a block-number response and convert ASCII to a numeric block id. */
+/*
+ * ¹¦ÄÜ: Ğ£Ñé¿éºÅÊäÈëÊÇ·ñºÏ·¨£¬²¢½« ASCII Êı×Ö×ª»»³ÉÊıÖµ¿éºÅ¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ *       block_num - Íâ²¿ Flash ¿éºÅ¡£
+ * ·µ»Ø: 8 Î»×´Ì¬Öµ»ò²¼¶û½á¹û¡£
+ * ËµÃ÷: µ±Ç°Ö»½ÓÊÜ×Ö·û 1 µ½ 9¡£
+ */
 static uint8_t BootLoader_ParseBlockNumber(const uint8_t *data, uint16_t len, uint8_t *block_num)
 {
     if ((len != 1U) || (data == NULL))
@@ -396,13 +530,19 @@ static uint8_t BootLoader_ParseBlockNumber(const uint8_t *data, uint16_t len, ui
     return 1U;
 }
 
-/* Finish block-selection prompts before starting external-flash transfers. */
+/*
+ * ¹¦ÄÜ: ´¦ÀíµÈ´ı¿éºÅÊäÈëÊ±µÄÁÙÊ±ÃüÁî×´Ì¬¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_ProcessPendingCommandState(const uint8_t *data, uint16_t len)
 {
     uint8_t command;
     BootZModemConfig zmodem_config;
     BootYModemConfig ymodem_config;
 
+    /* µ±Ç°Ö»´¦Àí ZMODEM/YMODEM Íâ²¿ Flash ÏÂÔØÃüÁîµÄ¿éºÅÊäÈë¡£ */
     if ((s_boot_cmd_state != BOOT_CMD_EXT_STATE_WAIT_ZMODEM_BLOCK) &&
         (s_boot_cmd_state != BOOT_CMD_EXT_STATE_WAIT_YMODEM_BLOCK))
     {
@@ -424,6 +564,7 @@ static void BootLoader_ProcessPendingCommandState(const uint8_t *data, uint16_t 
 
     if (s_boot_cmd_state == BOOT_CMD_EXT_STATE_WAIT_ZMODEM_BLOCK)
     {
+        /* ½âÎö³É¹¦ºóÁ¢¼´Æô¶¯¶ÔÓ¦Ğ­Òé£¬²¢°Ñ×´Ì¬»úÇĞ»Ø¿ÕÏĞ¡£ */
         s_boot_cmd_state = BOOT_CMD_EXT_STATE_IDLE;
         zmodem_config.target = BOOT_ZMODEM_TARGET_W25Q64;
         zmodem_config.block_num = (uint8_t)(command - '0');
@@ -439,16 +580,25 @@ static void BootLoader_ProcessPendingCommandState(const uint8_t *data, uint16_t 
     BootYModem_Start(&ymodem_config);
 }
 
-/* Show the menu again after YMODEM or ZMODEM reports a completed transfer. */
+/*
+ * ¹¦ÄÜ: ¼ì²éĞ­Òé²ãÊÇ·ñÒÑ¾­Íê³É´«Êä£¬²¢ÔÚ½áÊøÊ±ÖØĞÂÏÔÊ¾²Ëµ¥¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleProtocolNotifications(void)
 {
+    /* Ğ­Òé²ã½áÊøºóÖØĞÂÏÔÊ¾²Ëµ¥£¬ÌáÊ¾ÓÃ»§¿É¼ÌĞøÖ´ĞĞÏÂÒ»ÌõÃüÁî¡£ */
     if ((BootYModem_TakeCompletionFlag() != 0U) || (BootZModem_TakeCompletionFlag() != 0U))
     {
         BootLoader_Info();
     }
 }
 
-/* Check whether the current boot flags match a specific event-table entry. */
+/*
+ * ¹¦ÄÜ: ÅĞ¶Ïµ±Ç° BootStaFlag ÊÇ·ñÆ¥ÅäÖ¸¶¨ÊÂ¼şÏî¡£
+ * ²ÎÊı: entry - ÃüÁî±íÏî»òÊÂ¼ş±íÏî¡£
+ * ·µ»Ø: 8 Î»×´Ì¬Öµ»ò²¼¶û½á¹û¡£
+ */
 static uint8_t BootLoader_IsEventMatched(const BootLoaderEventEntry *entry)
 {
     if (entry->mask == 0U)
@@ -459,17 +609,24 @@ static uint8_t BootLoader_IsEventMatched(const BootLoaderEventEntry *entry)
     return (uint8_t)((BootStaFlag & entry->mask) == entry->value);
 }
 
-/* Handle one-byte commands while the bootloader is at the top-level menu. */
+/*
+ * ¹¦ÄÜ: ´¦Àí²Ëµ¥¿ÕÏĞ×´Ì¬ÏÂµÄµ¥×Ö½ÚÃüÁî¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleIdleMenuEvent(uint8_t *data, uint16_t len)
 {
+    /* ¿ÕÏĞ²Ëµ¥ÏÂµÄÊı×ÖÃüÁîÖ±½ÓÖ´ĞĞ²Á³ı¡¢ÏÂÔØ¡¢°æ±¾ÉèÖÃºÍ¸´Î»µÈ¶¯×÷¡£ */
     if ((len == 1U) && (data[0] == '1'))
     {
-        printf(" æ“¦é™¤AåŒº \r\n");
+        printf("Erase APP A\r\n");
         ST32F1_EraseFlash(ST32F1_A_START_PAGE, ST32F1_A_PAGE_NUM);
     }
     else if ((len == 1U) && (data[0] == '2'))
     {
-        printf(" é€šè¿‡Xmodemåè®®ï¼Œä¸²å£IAPä¸‹è½½AåŒºç¨‹åºï¼Œè¯·ç”¨binæ–‡ä»¶ \r\n");
+        printf("Start XMODEM download for APP A. Send a .bin file.\r\n");
+        /* ÏÂÔØ APP A Ç°ÏÈ²Á³ıÄ¿±êÇøÓò£¬²¢ÖØÖÃ XMODEM »á»°×´Ì¬¡£ */
         ST32F1_EraseFlash(ST32F1_A_START_PAGE, ST32F1_A_PAGE_NUM);
         BootXModem_Reset();
         BootStaFlag |= (IAP_XMODEMC_FLAG | IAP_XMODEMD_FLAG);
@@ -478,41 +635,52 @@ static void BootLoader_HandleIdleMenuEvent(uint8_t *data, uint16_t len)
     }
     else if ((len == 1U) && (data[0] == '3'))
     {
-        printf(" è®¾ç½®ç‰ˆæœ¬å· eg:VER-1.0.0-2023/12/23-12:22 \r\n");
+        printf("Set version, example: VER-1.0.0-2023/12/23-12:22\r\n");
         BootStaFlag |= SET_VERSION_FLAG;
     }
     else if ((len == 1U) && (data[0] == '4'))
     {
-        printf(" æŸ¥è¯¢ç‰ˆæœ¬å· \r\n");
+        printf("Query OTA version\r\n");
         AT24C02_ReadOTAInfo();
-        printf(" æŸ¥è¯¢ç‰ˆæœ¬å·= %s", OTA_Info.OTA_ver);
+        printf("OTA version = %s", OTA_Info.OTA_ver);
         BootLoader_Info();
     }
     else if ((len == 1U) && (data[0] == '5'))
     {
-        printf(" ä¸‹è½½ç¨‹åºåˆ°å¤–éƒ¨Flashï¼ˆW25Q64ï¼‰è¾“å…¥éœ€è¦ä½¿ç”¨çš„å—ç¼–å·ï¼ˆ1~9ï¼‰ \r\n");
+        printf("Select W25Q64 block 1~9 for XMODEM download\r\n");
         BootStaFlag |= CMD_5_FLAG;
     }
     else if ((len == 1U) && (data[0] == '6'))
     {
-        printf(" ä½¿ç”¨å¤–éƒ¨Flashï¼ˆW25Q64ï¼‰ç¨‹åºï¼Œå®é™…ä½¿ç”¨çš„å—ç¼–å·ï¼ˆ1~9ï¼‰ \r\n");
+        printf("Select W25Q64 block 1~9 to copy into APP A\r\n");
         BootStaFlag |= CMD_6_FLAG;
     }
     else if ((len == 1U) && (data[0] == '7'))
     {
-        printf(" é‡å¯ \r\n");
+        printf("Software reset\r\n");
         mdelay(100U);
         NVIC_SystemReset();
     }
 }
 
-/* Pass the current frame to the active XMODEM receiver. */
+/*
+ * ¹¦ÄÜ: °Ñµ±Ç°Êı¾İÖ¡½»¸ø XMODEM ½ÓÊÕÆ÷´¦Àí¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleXModemEvent(uint8_t *data, uint16_t len)
 {
     BootXModem_ProcessFrame(data, len);
 }
 
-/* Parse and persist a manually entered OTA version string. */
+/*
+ * ¹¦ÄÜ: ½âÎö²¢±£´æÓÃ»§ÊäÈëµÄ OTA °æ±¾ºÅ×Ö·û´®¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ * ËµÃ÷: °æ±¾ºÅ¸ñÊ½ĞèÒªÂú×ã¹¤³ÌÔ¼¶¨µÄ VER-x.x.x-yyyy/mm/dd-hh:mm ĞÎÊ½¡£
+ */
 static void BootLoader_HandleVersionEvent(uint8_t *data, uint16_t len)
 {
     int temp;
@@ -521,31 +689,38 @@ static void BootLoader_HandleVersionEvent(uint8_t *data, uint16_t len)
     {
         if (sscanf((char *)data, "VER-%d.%d.%d-%d/%d/%d-%d:%d", &temp, &temp, &temp, &temp, &temp, &temp, &temp, &temp) == 8)
         {
+            /* Ö»ÓĞ¸ñÊ½Ğ£ÑéÍ¨¹ıºó²Å¸²¸Ç EEPROM ÖĞ±£´æµÄ OTA °æ±¾×Ö·û´®¡£ */
             memset(OTA_Info.OTA_ver, 0, 32U);
             memcpy(OTA_Info.OTA_ver, data, 26U);
             AT24C02_WriteOTAInfo();
-            printf("ç‰ˆæœ¬å·æ›´æ–°æ­£ç¡®");
+            printf("Version updated\r\n");
             BootStaFlag &= ~SET_VERSION_FLAG;
             BootLoader_Info();
         }
         else
         {
-            printf("ç‰ˆæœ¬å·æ ¼å¼é”™è¯¯");
+            printf("Version format error\r\n");
         }
     }
     else
     {
-        printf("ç‰ˆæœ¬å·é•¿åº¦é”™è¯¯");
+        printf("Version length error\r\n");
     }
 }
 
-/* Start an XMODEM download into the selected W25Q64 block. */
+/*
+ * ¹¦ÄÜ: ´¦ÀíÃüÁî 5£¬¶ÔÖ¸¶¨ W25Q64 ¿éÆô¶¯ XMODEM ÏÂÔØ¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleCmd5Event(uint8_t *data, uint16_t len)
 {
     uint8_t block_num;
 
     if (BootLoader_ParseBlockNumber(data, len, &block_num) != 0U)
     {
+        /* ¿éºÅºÏ·¨ºó²Á³ıÄ¿±ê¿é£¬²¢°Ñ XMODEM ÇĞµ½Ğ´Íâ²¿ Flash Ä£Ê½¡£ */
         UpdataA.W25Q64_BlockNum = block_num;
         BootXModem_Reset();
         BootStaFlag |= (IAP_XMODEMC_FLAG | CMD5_XMODEM_FLAG | IAP_XMODEMD_FLAG);
@@ -553,44 +728,49 @@ static void BootLoader_HandleCmd5Event(uint8_t *data, uint16_t len)
         UpdataA.XmodemNum = 0U;
         OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] = 0U;
         W25Q64_Erase64K((uint8_t)UpdataA.W25Q64_BlockNum);
-        printf("é€šè¿‡XMODEMåè®®å‘W25Q64ä¸‹è½½APPï¼Œbinæ–‡ä»¶ï¼Œç¬¬%dä¸ªå—\r\n", UpdataA.W25Q64_BlockNum);
+        printf("Start XMODEM download to W25Q64 block %d\r\n", UpdataA.W25Q64_BlockNum);
         BootStaFlag &= ~CMD_5_FLAG;
     }
     else
     {
-        printf((len == 1U) ? "ç¼–å·é”™è¯¯" : "æ•°æ®é•¿åº¦é”™è¯¯");
+        printf((len == 1U) ? "Block number error\r\n" : "Frame length error\r\n");
     }
 }
 
-/* Schedule a copy from the selected W25Q64 block into APP A flash. */
+/*
+ * ¹¦ÄÜ: ´¦ÀíÃüÁî 6£¬°²ÅÅ°ÑÖ¸¶¨ W25Q64 ¾µÏñ¸´ÖÆµ½ APP A¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
+ */
 static void BootLoader_HandleCmd6Event(uint8_t *data, uint16_t len)
 {
     uint8_t block_num;
 
     if (BootLoader_ParseBlockNumber(data, len, &block_num) != 0U)
     {
+        /* ÕâÀïÖ»ÉèÖÃÉı¼¶±êÖ¾£¬Êµ¼Ê¿½±´¶¯×÷·Åµ½Ö÷Ñ­»·ºóÌ¨Ö´ĞĞ¡£ */
         UpdataA.W25Q64_BlockNum = block_num;
         BootStaFlag |= UPDATA_A_FLAG;
         BootStaFlag &= ~CMD_6_FLAG;
     }
     else
     {
-        printf((len == 1U) ? "ç¼–å·é”™è¯¯" : "æ•°æ®é•¿åº¦é”™è¯¯");
+        printf((len == 1U) ? "Block number error\r\n" : "Frame length error\r\n");
     }
 }
 
-/**
- * @brief Bootloaderäº‹ä»¶å¤„ç†å‡½æ•°
- * @note Bootloaderçš„æ ¸å¿ƒäº‹ä»¶å¤„ç†ä¸­å¿ƒï¼Œæ ¹æ®ç”¨æˆ·è¾“å…¥å’Œå½“å‰çŠ¶æ€æ‰§è¡Œç›¸åº”æ“ä½œ
- * @param data æŒ‡å‘æ¥æ”¶åˆ°çš„æ•°æ®ç¼“å†²åŒºçš„æŒ‡é’ˆ
- * @param len æ¥æ”¶åˆ°çš„æ•°æ®é•¿åº¦
- * @retval æ— 
+/*
+ * ¹¦ÄÜ: ¸ù¾İµ±Ç°×´Ì¬±êÖ¾·Ö·¢¶ÔÓ¦µÄ Bootloader ÊÂ¼ş´¦Àíº¯Êı¡£
+ * ²ÎÊı: data - ÊäÈëµÄÊı¾İ»ò´ı½âÎöµÄÊı¾İ»º³åÇø¡£
+ *       len - Êı¾İ³¤¶È£¬µ¥Î»Îª×Ö½Ú¡£
+ * ·µ»Ø: ÎŞ¡£
  */
-/* Dispatch state-driven bootloader events based on the current flag set. */
 static void BootLoader_Event(uint8_t *data, uint16_t len)
 {
     uint16_t index;
 
+    /* °´ÊÂ¼ş±íË³ĞòÆ¥Åäµ±Ç°×´Ì¬£¬Ö»Ö´ĞĞµÚÒ»¸öÃüÖĞµÄ´¦ÀíÆ÷¡£ */
     for (index = 0U; index < (sizeof(g_boot_event_table) / sizeof(g_boot_event_table[0])); index++)
     {
         if (BootLoader_IsEventMatched(&g_boot_event_table[index]) != 0U)
@@ -601,100 +781,61 @@ static void BootLoader_Event(uint8_t *data, uint16_t len)
     }
 }
 
-/**
- * @brief è®¾ç½®ä¸»å †æ ˆæŒ‡é’ˆ(MSP)çš„æ±‡ç¼–å‡½æ•°
- * @note ç”¨äºåœ¨ç¨‹åºè·³è½¬å‰é‡æ–°é…ç½®CPUçš„å †æ ˆæŒ‡é’ˆï¼Œç¡®ä¿æ–°ç¨‹åºæœ‰æ­£ç¡®çš„å †æ ˆèµ·å§‹åœ°å€
- * @param addr æ–°çš„ä¸»å †æ ˆæŒ‡é’ˆ(MSP)åœ°å€å€¼ï¼Œé€šè¿‡r0å¯„å­˜å™¨ä¼ é€’
- * @retval æ— 
- * @details è¯¥å‡½æ•°æ‰§è¡Œä»¥ä¸‹æ“ä½œï¼š
- *          1. MSR MSP, r0: å°†ä¼ å…¥çš„åœ°å€å€¼(å­˜å‚¨åœ¨r0å¯„å­˜å™¨)å†™å…¥ä¸»å †æ ˆæŒ‡é’ˆ(MSP)å¯„å­˜å™¨
- *          2. BX r14: ä»å‡½æ•°è¿”å›ï¼Œr14å¯„å­˜å™¨ä¿å­˜ç€è¿”å›åœ°å€
- * @warning æ­¤å‡½æ•°å¿…é¡»åœ¨ç¨‹åºè·³è½¬å‰è°ƒç”¨ï¼Œç¡®ä¿æ–°ç¨‹åºæœ‰æ­£ç¡®çš„å †æ ˆç©ºé—´
- * @example åœ¨LOAD_Aå‡½æ•°ä¸­ä½¿ç”¨ï¼šMSR_SP(*(uint32_t *)addr); // è®¾ç½®åº”ç”¨ç¨‹åºçš„å †æ ˆæŒ‡é’ˆ
+/*
+ * ¹¦ÄÜ: ÔÚÌø×ªÓ¦ÓÃÇ°ÊÖ¶¯ÖØÔØ MSP Ö÷Õ»Ö¸Õë¡£
+ * ²ÎÊı: addr - Ä¿±êµØÖ·»ò¼Ä´æÆ÷µØÖ·¡£
+ * ·µ»Ø: ÎŞ¡£
+ * ËµÃ÷: ÕâÊÇ ARMCC »ã±àº¯Êı£¬ÓÃÓÚÇĞ»»µ½Ó¦ÓÃ³ÌĞò×Ô¼ºµÄÕ»¿Õ¼ä¡£
  */
-/* Load the main stack pointer before jumping into the application image. */
 __asm void MSR_SP(uint32_t addr){
-	MSR MSP, r0   					//å°†r0å¯„å­˜å™¨ä¸­çš„å€¼å†™å…¥ä¸»å †æ ˆæŒ‡é’ˆ(MSP)å¯„å­˜å™¨
-	BX r14      		 			//è·³è½¬åˆ°r14å¯„å­˜å™¨ä¸­ä¿å­˜çš„è¿”å›åœ°å€ï¼Œå®ç°å‡½æ•°è¿”å›
+	MSR MSP, r0   					//½«r0¼Ä´æÆ÷ÖĞµÄÖµĞ´ÈëÖ÷¶ÑÕ»Ö¸Õë(MSP)¼Ä´æÆ÷
+	BX r14      		 			//Ìø×ªµ½r14¼Ä´æÆ÷ÖĞ±£´æµÄ·µ»ØµØÖ·£¬ÊµÏÖº¯Êı·µ»Ø
 }
 
-// C8T6ram 0x20000000-0x20004FFFF
-/**
- * @brief åº”ç”¨ç¨‹åºåŠ è½½ä¸è·³è½¬å‡½æ•°
- * @note Bootloaderæ ¸å¿ƒè·³è½¬å‡½æ•°ï¼Œç”¨äºä»Bootloaderè·³è½¬åˆ°æŒ‡å®šåœ°å€çš„åº”ç”¨ç¨‹åº
- * @param addr åº”ç”¨ç¨‹åºçš„èµ·å§‹åœ°å€ï¼Œé€šå¸¸æ˜¯FLASHä¸­çš„åº”ç”¨ç¨‹åºå…¥å£ç‚¹
- * @retval æ— 
- * @details è¯¥å‡½æ•°æ‰§è¡Œä»¥ä¸‹æ“ä½œï¼š
- *          1. éªŒè¯åº”ç”¨ç¨‹åºæ ˆé¡¶åœ°å€çš„æœ‰æ•ˆæ€§ï¼ˆå¿…é¡»åœ¨STM32F103C8T6çš„RAMèŒƒå›´å†…ï¼š0x20000000-0x20004FFFFï¼‰
- *          2. è®¾ç½®åº”ç”¨ç¨‹åºçš„ä¸»å †æ ˆæŒ‡é’ˆ(MSP)
- *          3. è·å–åº”ç”¨ç¨‹åºçš„å…¥å£åœ°å€ï¼ˆä½äºæ ˆé¡¶åœ°å€+4çš„ä½ç½®ï¼‰
- *          4. å…³é—­å…¨å±€ä¸­æ–­ï¼Œé˜²æ­¢è·³è½¬è¿‡ç¨‹ä¸­è¢«ä¸­æ–­å¹²æ‰°
- *          5. è°ƒç”¨Bootloader_Clear()æ¸…ç†Bootloaderä½¿ç”¨çš„å¤–è®¾èµ„æº
- *          6. è·³è½¬åˆ°åº”ç”¨ç¨‹åºæ‰§è¡Œ
- * @warning 1. å¿…é¡»ç¡®ä¿addrå‚æ•°æŒ‡å‘æœ‰æ•ˆçš„åº”ç”¨ç¨‹åºèµ·å§‹åœ°å€
- *          2. åº”ç”¨ç¨‹åºçš„æ ˆé¡¶åœ°å€å¿…é¡»åœ¨0x20000000-0x20004FFFFèŒƒå›´å†…
- *          3. è·³è½¬å‰å¿…é¡»å…³é—­å…¨å±€ä¸­æ–­ï¼Œå¦åˆ™å¯èƒ½å¯¼è‡´ç³»ç»Ÿä¸ç¨³å®š
- * @see MSR_SP() - è®¾ç½®ä¸»å †æ ˆæŒ‡é’ˆå‡½æ•°
- * @see Bootloader_Clear() - Bootloaderèµ„æºæ¸…ç†å‡½æ•°
- * @see BootLoaderJumpHandler - åº”ç”¨ç¨‹åºå…¥å£å‡½æ•°æŒ‡é’ˆç±»å‹å®šä¹‰
+/*
+ * ¹¦ÄÜ: Ğ£ÑéÓ¦ÓÃÏòÁ¿±í²¢Íê³É´Ó Bootloader µ½ APP A µÄÌø×ª¡£
+ * ²ÎÊı: addr - Ä¿±êµØÖ·»ò¼Ä´æÆ÷µØÖ·¡£
+ * ·µ»Ø: ÎŞ¡£
  */
-/* Jump from the bootloader into an application vector table. */
 static void LOAD_A(uint32_t addr){
     BootLoaderJumpHandler app_entry;
 
-    /* éªŒè¯åº”ç”¨ç¨‹åºæ ˆé¡¶åœ°å€çš„æœ‰æ•ˆæ€§ */
-    /* STM32F103C8T6çš„RAMåœ°å€èŒƒå›´æ˜¯0x20000000-0x20004FFFFï¼ˆ20KBï¼‰ */
-    if( (*(uint32_t *)addr >= 0x20000000) && (*(uint32_t *)addr <= 0x20004FFFF))
+    /* ÏÈ¼ì²éÓ¦ÓÃÊ×µØÖ·´¦µÄÕ»¶¥ÊÇ·ñÂäÔÚ SRAM ºÏ·¨·¶Î§ÄÚ¡£ */
+    if( (*(uint32_t *)addr >= 0x20000000) && (*(uint32_t *)addr <= 0x20004FFF))
     { 
-        /* è®¾ç½®åº”ç”¨ç¨‹åºçš„ä¸»å †æ ˆæŒ‡é’ˆ(MSP) */
-        MSR_SP(*(uint32_t *)addr);          // å°†åº”ç”¨ç¨‹åºçš„æ ˆé¡¶åœ°å€å†™å…¥MSRå¯„å­˜å™¨
+        MSR_SP(*(uint32_t *)addr);          // ½«Ó¦ÓÃ³ÌĞòµÄÕ»¶¥µØÖ·Ğ´ÈëMSR¼Ä´æÆ÷
         
-        /* è·å–åº”ç”¨ç¨‹åºçš„å…¥å£åœ°å€å¹¶è½¬æ¢ä¸ºå‡½æ•°æŒ‡é’ˆ */
-        /* åº”ç”¨ç¨‹åºçš„å…¥å£åœ°å€ä½äºæ ˆé¡¶åœ°å€+4çš„ä½ç½®ï¼ˆå‘é‡è¡¨çš„ç¬¬äºŒé¡¹ï¼‰ */
+        /* ÏòÁ¿±íµÚ 2 Ïî¾ÍÊÇ¸´Î»Èë¿ÚµØÖ·£¬×÷ÎªÓ¦ÓÃÈë¿Úº¯Êıµ÷ÓÃ¡£ */
         app_entry = (BootLoaderJumpHandler)*(uint32_t *)(addr + 4);
         
-        /* å…³é—­å…¨å±€ä¸­æ–­ï¼Œé˜²æ­¢è·³è½¬è¿‡ç¨‹ä¸­è¢«ä¸­æ–­å¹²æ‰° */
         __disable_irq();
         
-        /* æ¸…ç†Bootloaderä½¿ç”¨çš„å¤–è®¾èµ„æºï¼Œé¿å…ä¸åº”ç”¨ç¨‹åºå†²çª */
+        /* Ìø×ªÇ°ÇåÀí Bootloader ÓÃ¹ıµÄÍâÉèºÍÖĞ¶Ï£¬±ÜÃâÎÛÈ¾Ó¦ÓÃ»·¾³¡£ */
         Bootloader_Clear();   
 
-        /* è·³è½¬åˆ°åº”ç”¨ç¨‹åºæ‰§è¡Œ */
         app_entry();
     }
-    /* åº”ç”¨ç¨‹åºæ ˆé¡¶åœ°å€æ— æ•ˆï¼Œè·³è½¬å¤±è´¥ */
-    else  printf("è·³è½¬Aåˆ†åŒºå¤±è´¥");  // æ‰“å°é”™è¯¯ä¿¡æ¯
+    else  printf("Jump to APP A failed\r\n");
 }
 
-/**
- * @brief Bootloaderèµ„æºæ¸…ç†å‡½æ•°
- * @note åœ¨ä»Bootloaderè·³è½¬åˆ°åº”ç”¨ç¨‹åºå‰è°ƒç”¨ï¼Œç”¨äºæ¸…ç†Bootloaderä½¿ç”¨çš„ç¡¬ä»¶èµ„æºï¼Œé¿å…ä¸åº”ç”¨ç¨‹åºå†²çª
- * @param æ— 
- * @retval æ— 
- * @details è¯¥å‡½æ•°æ‰§è¡Œä»¥ä¸‹æ“ä½œï¼š
- *          1. å»åˆå§‹åŒ–æ‰€æœ‰å¯èƒ½ä½¿ç”¨çš„GPIOç«¯å£ï¼ˆPAã€PBã€PCï¼‰
- *          2. å¯é€‰åœ°å»åˆå§‹åŒ–å…¶ä»–ä½¿ç”¨çš„å¤–è®¾ï¼ˆå¦‚UART1ï¼Œç›®å‰è¢«æ³¨é‡Šï¼‰
- *          3. å¯é€‰åœ°é‡ç½®ç³»ç»Ÿæ—¶é’Ÿä¸ºé»˜è®¤çŠ¶æ€ï¼ˆç›®å‰è¢«æ³¨é‡Šï¼‰
- *          4. å¯é€‰åœ°é‡ç½®ç³»ç»Ÿçº§å¯„å­˜å™¨ï¼ˆå¦‚æ¸…é™¤SysTickæŒ‚èµ·ä½ï¼Œç›®å‰è¢«æ³¨é‡Šï¼‰
- * @warning 1. ç¡®ä¿æ‰€æœ‰è¢«Bootloaderä½¿ç”¨çš„å¤–è®¾éƒ½å·²æ­£ç¡®å»åˆå§‹åŒ–
- *          2. å¦‚æœåº”ç”¨ç¨‹åºéœ€è¦ä½¿ç”¨æŸäº›å¤–è®¾ï¼Œå¯ä»¥é€‰æ‹©æ€§åœ°ä¸å»åˆå§‹åŒ–è¿™äº›å¤–è®¾
- *          3. è·³è½¬å‰å¿…é¡»è°ƒç”¨æ­¤å‡½æ•°ï¼Œå¦åˆ™å¯èƒ½å¯¼è‡´åº”ç”¨ç¨‹åºè¿è¡Œä¸ç¨³å®š
- * @see LOAD_A() - åœ¨è·³è½¬åˆ°åº”ç”¨ç¨‹åºå‰è°ƒç”¨æ­¤å‡½æ•°
+/*
+ * ¹¦ÄÜ: ÇåÀí Bootloader Õ¼ÓÃµÄÍâÉèºÍÖĞ¶Ï×´Ì¬£¬±ÜÃâÓ°ÏìÓ¦ÓÃÆô¶¯¡£
+ * ²ÎÊı: ÎŞ¡£
+ * ·µ»Ø: ÎŞ¡£
  */
-/* Deinitialize the peripherals that must not leak into the application. */
 static void Bootloader_Clear(void)
 {
-    // å…³é—­ GPIO
+    /* °ÑÒÑ³õÊ¼»¯µÄ GPIO ÍË»ØÄ¬ÈÏÌ¬£¬±ÜÃâºÍÓ¦ÓÃµÄÒı½Å¸´ÓÃÅäÖÃ³åÍ»¡£ */
     HAL_GPIO_DeInit(GPIOA, GPIO_PIN_All);
     HAL_GPIO_DeInit(GPIOB, GPIO_PIN_All);
     HAL_GPIO_DeInit(GPIOC, GPIO_PIN_All);
 
-    // å…³é—­ USART1 ä¸­æ–­æº
+    /* ¹Ø±Õ USART1 ÍâÉè¼¶ÖĞ¶ÏÔ´£¬±ÜÃâÌø×ªºó²ĞÁôÖĞ¶ÏÔÙ´Î½øÈë Bootloader ISR¡£ */
     USART1->CR1 &= ~(USART_CR1_RXNEIE | USART_CR1_TXEIE | USART_CR1_PEIE);
     USART1->CR2 &= ~(USART_CR2_LBDIE);
     USART1->CR3 &= ~(USART_CR3_CTSIE | USART_CR3_EIE);
 
-    //  å…³é—­ NVIC ä¸­æ–­
+    /* ×îºóÔÚ NVIC ²ã½ûÖ¹²¢Çå³ı¹ÒÆğÎ»£¬È·±£Ó¦ÓÃ´Ó¸É¾»ÖĞ¶Ï×´Ì¬Æô¶¯¡£ */
     NVIC_DisableIRQ(USART1_IRQn);
     NVIC_ClearPendingIRQ(USART1_IRQn);
 }

@@ -1,4 +1,4 @@
-ï»¿/* USER CODE BEGIN Header */
+/* USER CODE BEGIN Header */
 /**
   ******************************************************************************
   * @file           : main.c
@@ -66,43 +66,45 @@ static void Main_HandlePendingAppUpdate(void);
 /* USER CODE BEGIN 0 */
 
 /**
- * @brief OTA(ç©ºä¸­å‡çº§)ä¿¡æ¯æŽ§åˆ¶å—
- * @note  å­˜å‚¨OTAå‡çº§ç›¸å…³çš„æ‰€æœ‰ä¿¡æ¯ï¼ŒåŒ…æ‹¬ï¼š
- *        - OTAå‡çº§æ ‡å¿—ä½
- *        - ç‰ˆæœ¬å·ä¿¡æ¯
- *        - å›ºä»¶é•¿åº¦å’Œæ ¡éªŒä¿¡æ¯
- *        - å‡çº§çŠ¶æ€è®°å½•
- *        æ•°æ®å­˜å‚¨åœ¨AT24C02 EEPROMä¸­ï¼Œæ–­ç”µä¸ä¸¢å¤±
+ * @brief OTA(¿ÕÖÐÉý¼¶)ÐÅÏ¢¿ØÖÆ¿é
+ * @note  ´æ´¢OTAÉý¼¶Ïà¹ØµÄËùÓÐÐÅÏ¢£¬°üÀ¨£º
+ *        - OTAÉý¼¶±êÖ¾Î»
+ *        - °æ±¾ºÅÐÅÏ¢
+ *        - ¹Ì¼þ³¤¶ÈºÍÐ£ÑéÐÅÏ¢
+ *        - Éý¼¶×´Ì¬¼ÇÂ¼
+ *        Êý¾Ý´æ´¢ÔÚAT24C02 EEPROMÖÐ£¬¶Ïµç²»¶ªÊ§
  */
 OTA_InfoCB OTA_Info;
 
 /**
- * @brief AåŒºå›ºä»¶æ›´æ–°æŽ§åˆ¶å—
- * @note  ç®¡ç†AåŒºå›ºä»¶æ›´æ–°è¿‡ç¨‹çš„ä¸“ç”¨ç»“æž„ä½“ï¼ŒåŒ…å«ï¼š
- *        - XModemåè®®ç›¸å…³å‚æ•°(å®šæ—¶å™¨ã€åŒ…åºå·ã€CRCæ ¡éªŒ)
- *        - æ•°æ®ç¼“å†²åŒº(ç”¨äºŽç¼“å­˜æŽ¥æ”¶çš„å›ºä»¶æ•°æ®)
- *        - W25Q64å¤–éƒ¨Flashå—ç¼–å·
- *        ä¸»è¦åœ¨ä¸²å£IAPä¸‹è½½å’Œå¤–éƒ¨Flashæ‹·è´åˆ°AåŒºæ—¶ä½¿ç”¨
+ * @brief AÇø¹Ì¼þ¸üÐÂ¿ØÖÆ¿é
+ * @note  ¹ÜÀíAÇø¹Ì¼þ¸üÐÂ¹ý³ÌµÄ×¨ÓÃ½á¹¹Ìå£¬°üº¬£º
+ *        - XModemÐ­ÒéÏà¹Ø²ÎÊý(¶¨Ê±Æ÷¡¢°üÐòºÅ¡¢CRCÐ£Ñé)
+ *        - Êý¾Ý»º³åÇø(ÓÃÓÚ»º´æ½ÓÊÕµÄ¹Ì¼þÊý¾Ý)
+ *        - W25Q64Íâ²¿Flash¿é±àºÅ
+ *        Ö÷ÒªÔÚ´®¿ÚIAPÏÂÔØºÍÍâ²¿Flash¿½±´µ½AÇøÊ±Ê¹ÓÃ
  */
 UpDataA_CB UpdataA;
 
 /**
- * @brief BootloaderçŠ¶æ€æ ‡å¿—å¯„å­˜å™¨
- * @note  ä½¿ç”¨ä½åŸŸæ–¹å¼è®°å½•Bootloaderå½“å‰è¿è¡ŒçŠ¶æ€ï¼ŒåŒ…æ‹¬ï¼š
- *        - IAP_XMODEMC_FLAG: XModemä¼ è¾“æŽ§åˆ¶æ ‡å¿—
- *        - IAP_XMODEMD_FLAG: XModemæ•°æ®æŽ¥æ”¶æ ‡å¿—
- *        - UPDATA_A_FLAG: AåŒºæ›´æ–°è¿›è¡Œä¸­æ ‡å¿—
- *        - SET_VERSION_FLAG: ç‰ˆæœ¬å·è®¾ç½®æ¨¡å¼æ ‡å¿—
- *        - CMD_5_FLAG: å‘½ä»¤5(ä¸‹è½½åˆ°å¤–éƒ¨Flash)æ‰§è¡Œæ ‡å¿—
- *        - CMD_6_FLAG: å‘½ä»¤6(ä½¿ç”¨å¤–éƒ¨Flashç¨‹åº)æ‰§è¡Œæ ‡å¿—
- *        - CMD5_XMODEM_FLAG: ä¸‹è½½åˆ°å¤–éƒ¨Flashçš„XModemæ ‡å¿—
- *        é€šè¿‡ä½è¿ç®—è¿›è¡Œè®¾ç½®ã€æ¸…é™¤å’Œåˆ¤æ–­
+ * @brief Bootloader×´Ì¬±êÖ¾¼Ä´æÆ÷
+ * @note  Ê¹ÓÃÎ»Óò·½Ê½¼ÇÂ¼Bootloaderµ±Ç°ÔËÐÐ×´Ì¬£¬°üÀ¨£º
+ *        - IAP_XMODEMC_FLAG: XModem´«Êä¿ØÖÆ±êÖ¾
+ *        - IAP_XMODEMD_FLAG: XModemÊý¾Ý½ÓÊÕ±êÖ¾
+ *        - UPDATA_A_FLAG: AÇø¸üÐÂ½øÐÐÖÐ±êÖ¾
+ *        - SET_VERSION_FLAG: °æ±¾ºÅÉèÖÃÄ£Ê½±êÖ¾
+ *        - CMD_5_FLAG: ÃüÁî5(ÏÂÔØµ½Íâ²¿Flash)Ö´ÐÐ±êÖ¾
+ *        - CMD_6_FLAG: ÃüÁî6(Ê¹ÓÃÍâ²¿Flash³ÌÐò)Ö´ÐÐ±êÖ¾
+ *        - CMD5_XMODEM_FLAG: ÏÂÔØµ½Íâ²¿FlashµÄXModem±êÖ¾
+ *        Í¨¹ýÎ»ÔËËã½øÐÐÉèÖÃ¡¢Çå³ýºÍÅÐ¶Ï
  */
 uint32_t BootStaFlag;
 
-/**
- * @brief å°†å¤–éƒ¨ Flash ä¸­ç¼“å­˜çš„å›ºä»¶é•œåƒå†™å›žåˆ° APP A åŒºã€‚
- * @note  ä»…åœ¨ `UPDATA_A_FLAG` è¢«ç½®ä½æ—¶è°ƒç”¨ï¼Œæ‰§è¡Œå®ŒæˆåŽä¼šè§¦å‘å¤ä½ã€‚
+/*
+ * ¹¦ÄÜ: °ÑÍâ²¿ Flash ÖÐ´ýÉý¼¶¹Ì¼þ°áÔËµ½ APP A ÇøÄÚ²¿ Flash¡£
+ * ²ÎÊý: ÎÞ¡£
+ * ·µ»Ø: ÎÞ¡£
+ * ËµÃ÷: ½öÔÚ OTA ¸üÐÂ±êÖ¾ÖÃÎ»Ê±Ö´ÐÐ£¬Íê³Éºó»á´¥·¢ÏµÍ³¸´Î»¡£
  */
 static void Main_HandlePendingAppUpdate(void)
 {
@@ -115,18 +117,22 @@ static void Main_HandlePendingAppUpdate(void)
         return;
     }
 
+    /* ´Ó OTA ¿ØÖÆ¿éÖÐÈ¡³öµ±Ç°¾µÏñ³¤¶È£¬¾ö¶¨ÐèÒª°áÔËµÄ×Ü×Ö½ÚÊý¡£ */
     image_len = OTA_Info.Firelen[UpdataA.W25Q64_BlockNum];
     printf("Firmware length: %lu bytes\r\n", (unsigned long)image_len);
 
     if ((image_len % 4U) != 0U)
     {
+        /* ÄÚ²¿ Flash ÒÔ×ÖÐ´Èë£¬¾µÏñ³¤¶È²»ÊÇ 4 ×Ö½Ú¶ÔÆëÊ±Ö±½Ó¾Ü¾øÉý¼¶¡£ */
         printf("Invalid firmware length\r\n");
         BootStaFlag &= ~UPDATA_A_FLAG;
         return;
     }
 
+    /* ÏÈ²Á³ý APP A Çø£¬È·±£ºóÐøÕûÒ³Ð´Èë²»»áÂäµ½¾ÉÊý¾ÝÉÏ¡£ */
     ST32F1_EraseFlash(ST32F1_A_START_PAGE, ST32F1_A_PAGE_NUM);
 
+    /* Ã¿´Î´ÓÍâ²¿ Flash ¶Á³öÒ»ÕûÒ³£¬ÔÙÔ­ÑùÐ´ÈëÄÚ²¿ APP A Çø¡£ */
     for (page_index = 0U; page_index < image_len / ST32F1_PAGE_SIZE; page_index++)
     {
         W25Q64_Read(UpdataA.UpDatabuff,
@@ -140,6 +146,7 @@ static void Main_HandlePendingAppUpdate(void)
     remaining_len = image_len % ST32F1_PAGE_SIZE;
     if (remaining_len != 0U)
     {
+        /* ×îºóÒ»Ò³²»×ã 1 KB Ê±°´Êµ¼Ê³¤¶È²¹Ð´Î²²¿Êý¾Ý¡£ */
         W25Q64_Read(UpdataA.UpDatabuff,
                     page_index * ST32F1_PAGE_SIZE + UpdataA.W25Q64_BlockNum * 64U * 1024U,
                     (uint16_t)remaining_len);
@@ -150,20 +157,23 @@ static void Main_HandlePendingAppUpdate(void)
 
     if (UpdataA.W25Q64_BlockNum == 0U)
     {
+        /* Ö÷Éý¼¶¿é°áÔËÍê³ÉºóÇå³ý OTA ±êÖ¾£¬±ÜÃâ¸´Î»ºóÖØ¸´Ë¢Ð´¡£ */
         OTA_Info.OTA_flag = 0U;
         AT24C02_WriteOTAInfo();
     }
 
+    /* Éý¼¶Íê³ÉºóÖ±½Ó¸´Î»£¬ÈÃÆô¶¯Á÷³Ì´ÓÐÂµÄ APP A Ó³Ïñ¿ªÊ¼ÔËÐÐ¡£ */
     printf("APP A update completed\r\n");
     NVIC_SystemReset();
 }
 
 /* USER CODE END 0 */
 
-/**
-  * @brief  The application entry point.
-  * @retval int
-  */
+/*
+ * ¹¦ÄÜ: Íê³Éµ×²ãÍâÉè³õÊ¼»¯£¬²¢ÔÚÖ÷Ñ­»·ÖÐÇý¶¯ Bootloader Âß¼­¡£
+ * ²ÎÊý: ÎÞ¡£
+ * ·µ»Ø: °´Ç¶ÈëÊ½Ö÷Ñ­»·Éè¼Æ£¬Õý³£Çé¿öÏÂ²»»á·µ»Ø¡£
+ */
 int main(void)
 {
 
@@ -193,7 +203,7 @@ int main(void)
   MX_SPI1_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-/* USER CODE BEGIN 2 */
+  /* ³õÊ¼»¯×Ô¶¨ÒåÍâÉèºÍ Bootloader ÔËÐÐÌ¬¿ØÖÆ¿é¡£ */
 	IIC_Init();
 	W25Q64_Init();
 	U0Rx_PtrInit();
@@ -209,20 +219,24 @@ int main(void)
   {
     if (U0CB.URxDataOUT != U0CB.URxDataIN)
     {
+      /* Öð¶ÎÈ¡³ö DMA ÊÕµ½µÄÍêÕûÖ¡£¬²¢½»¸ø Bootloader Ð­Òé²ã½âÎö¡£ */
       uint16_t len = U0CB.URxDataOUT->end - U0CB.URxDataOUT->start + 1;
       BootLoader_ProcessFrame(U0CB.URxDataOUT->start, len);
       U0CB.URxDataOUT++;
       if (U0CB.URxDataOUT > U0CB.URxDataEND)
       {
+        /* Ïû·ÑÖ¸ÕëÒ²°´»·ÐÎ·½Ê½»ØÈÆ¡£ */
         U0CB.URxDataOUT = &U0CB.URxDataPtr[0];
       }
     }
 
+    /* ´¦ÀíÖÜÆÚÐÔÐ­ÒéÂÖÑ¯ºÍ³¬Ê±µÈºóÌ¨ÈÎÎñ¡£ */
     BootLoader_BackgroundTask();
 
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    /* Èô Bootloader ÅÐ¶¨ÐèÒª°áÔË APP ¾µÏñ£¬ÔòÔÚÖ÷Ñ­»·Î²²¿Ö´ÐÐ¡£ */
     Main_HandlePendingAppUpdate();
   }
   /* USER CODE END 3 */
