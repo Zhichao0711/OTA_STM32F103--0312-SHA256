@@ -14,6 +14,7 @@
 
 #define ZM_POLL_INTERVAL_MS 1000U
 #define ZM_EOF_RETRY_INTERVAL_MS 200U
+#define ZM_SCOMM_EOF_FIN_THRESHOLD 3U
 #define ZM_FINISH_TIMEOUT_MS 3000U
 #define ZM_ZPAD             0x2AU
 #define ZM_ZDLE             0x18U
@@ -47,11 +48,21 @@ typedef enum { ZM_PARSE_OK = 0U, ZM_PARSE_NEED_MORE, ZM_PARSE_ERROR } ZmParseSta
 typedef struct { uint8_t type; uint8_t crc32; uint32_t position; uint16_t consumed; } ZmHeader;
 typedef struct { uint8_t frame_end; uint8_t crc32; uint16_t data_len; uint16_t consumed; } ZmSubpacket;
 typedef struct { uint16_t page_len; uint32_t total_len; BootZModemTarget target; uint8_t block_num; uint8_t prepared; } ZmWriter;
-typedef struct { uint8_t active; uint8_t completion_pending; uint8_t file_completed; uint8_t oo_count; uint8_t subpacket_crc32; ZmStage stage; uint8_t block_num; uint16_t rx_count; uint32_t last_activity_tick; uint32_t last_handshake_tick; ZmWriter writer; BootZModemTarget target; } ZmContext;
+typedef struct { uint8_t active; uint8_t completion_pending; uint8_t file_completed; uint8_t oo_count; uint8_t subpacket_crc32; ZmStage stage; uint8_t block_num; uint16_t rx_count; uint16_t eof_count; uint16_t zfin_count; uint16_t tx_zrinit_count; uint16_t tx_zrpos_count; uint16_t tx_zfin_count; uint32_t last_activity_tick; uint32_t last_handshake_tick; ZmWriter writer; BootZModemTarget target; } ZmContext;
 
 static ZmContext s_zm;
 static char s_zm_trace[192];
 static uint16_t s_zm_trace_len;
+
+/*
+ * 功能: 获取当前已经接收的逻辑文件长度，包含尚未刷盘的页缓存数据。
+ * 参数: writer - 协议写入器上下文。
+ * 返回: 当前逻辑接收偏移。
+ */
+static uint32_t ZmWriterCurrentPos(const ZmWriter *writer)
+{
+    return writer->total_len + writer->page_len;
+}
 
 /*
  * 功能: 清空本次 ZMODEM 会话的调试跟踪摘要。
@@ -124,6 +135,25 @@ static void ZmTraceDump(const char *prefix)
         printf("[ZM] %s\r\n", s_zm_trace);
     }
 }
+
+/*
+ * 功能: 输出 ZMODEM 关键状态计数摘要，便于定位收尾阶段卡点。
+ * 参数: prefix - 输出前缀。
+ * 返回: 无。
+ */
+static void ZmPrintSummary(const char *prefix)
+{
+    printf("[ZMSTAT] %s stage=%u eof=%u zfin=%u tx_zrinit=%u tx_zrpos=%u tx_zfin=%u total=%lu rx=%u\r\n",
+           (prefix != 0) ? prefix : "",
+           (unsigned int)s_zm.stage,
+           (unsigned int)s_zm.eof_count,
+           (unsigned int)s_zm.zfin_count,
+           (unsigned int)s_zm.tx_zrinit_count,
+           (unsigned int)s_zm.tx_zrpos_count,
+           (unsigned int)s_zm.tx_zfin_count,
+           (unsigned long)ZmWriterCurrentPos(&s_zm.writer),
+           (unsigned int)s_zm.rx_count);
+}
 static void ZmService(void);
 static void ZmSendByte(uint8_t data);
 static void ZmSendString(const char *text);
@@ -147,10 +177,12 @@ static void ZmWriterResetPage(ZmWriter *writer);
 static void ZmWriterFlush(ZmWriter *writer, uint16_t valid_len);
 static void ZmWriterAppend(ZmWriter *writer, const uint8_t *data, uint16_t len);
 static void ZmWriterFinalize(ZmWriter *writer);
+static uint32_t ZmWriterCurrentPos(const ZmWriter *writer);
 static void ZmTraceReset(void);
 static void ZmTraceAppend(const char *text);
 static void ZmTraceHeader(uint8_t type, uint32_t position);
 static void ZmTraceDump(const char *prefix);
+static void ZmPrintSummary(const char *prefix);
 
 /*
  * 功能: 重置 ZMODEM 会话上下文并恢复空闲状态。
@@ -186,6 +218,7 @@ void BootZModem_Start(const BootZModemConfig *config)
     ZmTraceAppend("START ");
     /* 先发送 rz 提示词，再发送 ZRINIT 头声明接收能力。 */
     ZmSendString("rz\r");
+    s_zm.tx_zrinit_count++;
     ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
 }
 
@@ -224,6 +257,7 @@ void BootZModem_Poll(void)
         /* 文件尚未开始时周期性重发 ZRINIT，维持握手。 */
         s_zm.last_handshake_tick = now;
         ZmTraceAppend("ZRINIT ");
+        s_zm.tx_zrinit_count++;
         ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
     }
     if ((s_zm.file_completed != 0U) &&
@@ -234,6 +268,7 @@ void BootZModem_Poll(void)
         s_zm.last_handshake_tick = now;
         ZmTraceAppend("EOF_WAIT ");
         ZmTraceAppend("ZRINIT ");
+        s_zm.tx_zrinit_count++;
         ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
     }
     if ((s_zm.stage == ZM_STAGE_WAIT_OO) &&
@@ -286,6 +321,7 @@ void BootZModem_Abort(void)
     s_zm.file_completed = 0U;
     s_zm.completion_pending = 1U;
     ZmTraceDump("ABORT");
+    ZmPrintSummary("ABORT");
     printf("ZMODEM transfer aborted by user.\r\n");
 }
 
@@ -634,11 +670,12 @@ static void ZmHandleHeader(const ZmHeader *header)
         case ZM_ZSINIT: s_zm.subpacket_crc32 = header->crc32; s_zm.stage = ZM_STAGE_WAIT_ZSINIT_DATA; break;
         case ZM_ZFILE: s_zm.subpacket_crc32 = header->crc32; s_zm.stage = ZM_STAGE_WAIT_FILE_DATA; break;
         case ZM_ZDATA:
-            if (header->position != s_zm.writer.total_len) { ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len); }
+            if (header->position != ZmWriterCurrentPos(&s_zm.writer)) { s_zm.tx_zrpos_count++; ZmSendHexHeader(ZM_ZRPOS, ZmWriterCurrentPos(&s_zm.writer)); }
             else { s_zm.subpacket_crc32 = header->crc32; s_zm.stage = ZM_STAGE_WAIT_DATA; }
             break;
         case ZM_ZEOF:
-            if (header->position != s_zm.writer.total_len) { ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len); }
+            s_zm.eof_count++;
+            if (header->position != ZmWriterCurrentPos(&s_zm.writer)) { s_zm.tx_zrpos_count++; ZmSendHexHeader(ZM_ZRPOS, ZmWriterCurrentPos(&s_zm.writer)); }
             else
             {
                 /* 首次收到 ZEOF 才做落盘收尾，后续重复 ZEOF 只重发 ZRINIT。 */
@@ -654,14 +691,29 @@ static void ZmHandleHeader(const ZmHeader *header)
                 }
                 s_zm.last_activity_tick = HAL_GetTick();
                 s_zm.last_handshake_tick = s_zm.last_activity_tick;
-                /* ZEOF 之后仍处于协议收尾阶段，此时不能向串口插入普通提示文本。 */
-                s_zm.stage = ZM_STAGE_WAIT_HEADER;
-                ZmTraceAppend("ZRINIT ");
-                ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
+                /* SSCOM 可能只重复发送 ZEOF 而不主动发 ZFIN，这里做兼容收尾。 */
+                if (s_zm.eof_count >= ZM_SCOMM_EOF_FIN_THRESHOLD)
+                {
+                    s_zm.stage = ZM_STAGE_WAIT_OO;
+                    s_zm.oo_count = 0U;
+                    ZmTraceAppend("SCOMM_ZFIN ");
+                    s_zm.tx_zfin_count++;
+                    ZmSendHexHeader(ZM_ZFIN, 0U);
+                }
+                else
+                {
+                    /* ZEOF 之后仍处于协议收尾阶段，此时不能向串口插入普通提示文本。 */
+                    s_zm.stage = ZM_STAGE_WAIT_HEADER;
+                    ZmTraceAppend("ZRINIT ");
+                    s_zm.tx_zrinit_count++;
+                    ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
+                }
             }
             break;
         case ZM_ZFIN:
+            s_zm.zfin_count++;
             /* 发送端请求结束时回一个 ZFIN，并等待最终的 "OO" 结束序列。 */
+            s_zm.tx_zfin_count++;
             ZmSendHexHeader(ZM_ZFIN, 0U);
             s_zm.stage = ZM_STAGE_WAIT_OO;
             s_zm.oo_count = 2U;
@@ -685,7 +737,7 @@ static void ZmHandleFileInfo(const ZmSubpacket *subpacket)
 {
     (void)subpacket;
     s_zm.stage = ZM_STAGE_WAIT_HEADER;
-    ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len);
+    ZmSendHexHeader(ZM_ZRPOS, ZmWriterCurrentPos(&s_zm.writer));
 }
 
 /*
@@ -697,7 +749,7 @@ static void ZmHandleZSInit(const ZmSubpacket *subpacket)
 {
     (void)subpacket;
     s_zm.stage = ZM_STAGE_WAIT_HEADER;
-    ZmSendHexHeader(ZM_ZACK, s_zm.writer.total_len);
+    ZmSendHexHeader(ZM_ZACK, ZmWriterCurrentPos(&s_zm.writer));
 }
 
 /*
@@ -709,7 +761,7 @@ static void ZmHandleData(const ZmSubpacket *subpacket)
 {
     /* 正文数据先写入页缓存，再根据结尾控制符决定是否立即回 ACK。 */
     ZmWriterAppend(&s_zm.writer, g_boot_proto_sub_buf, subpacket->data_len);
-    if ((subpacket->frame_end == ZM_ZCRCQ) || (subpacket->frame_end == ZM_ZCRCW)) { ZmSendHexHeader(ZM_ZACK, s_zm.writer.total_len); }
+    if ((subpacket->frame_end == ZM_ZCRCQ) || (subpacket->frame_end == ZM_ZCRCW)) { ZmSendHexHeader(ZM_ZACK, ZmWriterCurrentPos(&s_zm.writer)); }
     if ((subpacket->frame_end == ZM_ZCRCE) || (subpacket->frame_end == ZM_ZCRCW)) { s_zm.stage = ZM_STAGE_WAIT_HEADER; }
 }
 
@@ -724,7 +776,8 @@ static void ZmRequestResume(void)
     s_zm.rx_count = 0U;
     s_zm.stage = ZM_STAGE_WAIT_HEADER;
     ZmTraceAppend("ZRPOS ");
-    ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len);
+    s_zm.tx_zrpos_count++;
+    ZmSendHexHeader(ZM_ZRPOS, ZmWriterCurrentPos(&s_zm.writer));
 }
 
 /*
@@ -743,6 +796,7 @@ static void ZmAbort(const char *message)
     s_zm.file_completed = 0U;
     s_zm.completion_pending = 1U;
     ZmTraceDump("ABORT");
+    ZmPrintSummary("ABORT");
 }
 
 /*
@@ -762,6 +816,7 @@ static void ZmFinish(void)
     s_zm.completion_pending = 1U;
     ZmTraceAppend("FINISH ");
     ZmTraceDump("DONE");
+    ZmPrintSummary("DONE");
     if (is_app == 0U) { printf("ZMODEM write to W25Q64 completed.\r\n"); }
     if (is_app != 0U) { mdelay(100U); NVIC_SystemReset(); }
 }
