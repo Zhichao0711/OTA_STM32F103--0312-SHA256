@@ -32,5 +32,4 @@
 01_freertos_template\stm32f1xx_it.o: ../Core/Inc/stm32f1xx_it.h
 01_freertos_template\stm32f1xx_it.o: ../Core/Inc/usart.h
 01_freertos_template\stm32f1xx_it.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdio.h
-01_freertos_template\stm32f1xx_it.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdarg.h
 01_freertos_template\stm32f1xx_it.o: G:\Keil\ARM\ARMCC\Bin\..\include\string.h

@@ -1,5 +1,5 @@
-01_freertos_template\driver_timer.o: ..\Drivers\DshanMCU-F103\driver_timer.c
-01_freertos_template\driver_timer.o: ..\Drivers\DshanMCU-F103\driver_timer.h
+01_freertos_template\driver_timer.o: ..\Drivers\Hardware\driver_timer.c
+01_freertos_template\driver_timer.o: ..\Drivers\Hardware\driver_timer.h
 01_freertos_template\driver_timer.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
 01_freertos_template\driver_timer.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 01_freertos_template\driver_timer.o: ../Core/Inc/stm32f1xx_hal_conf.h

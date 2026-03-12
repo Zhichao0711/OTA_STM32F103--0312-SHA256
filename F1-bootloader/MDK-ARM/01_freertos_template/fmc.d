@@ -1,5 +1,6 @@
-01_freertos_template\fmc.o: ..\Drivers\DshanMCU-F103\fmc.c
-01_freertos_template\fmc.o: ../Core/Inc/main.h
+01_freertos_template\fmc.o: ..\Drivers\Hardware\fmc.c
+01_freertos_template\fmc.o: ..\Drivers\Hardware\fmc.h
+01_freertos_template\fmc.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
 01_freertos_template\fmc.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 01_freertos_template\fmc.o: ../Core/Inc/stm32f1xx_hal_conf.h
 01_freertos_template\fmc.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h
@@ -7,7 +8,6 @@
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Include/core_cm3.h
-01_freertos_template\fmc.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Include/cmsis_version.h
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Include/cmsis_compiler.h
 01_freertos_template\fmc.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
@@ -29,8 +29,3 @@
 01_freertos_template\fmc.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h
 01_freertos_template\fmc.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h
 01_freertos_template\fmc.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h
-01_freertos_template\fmc.o: ..\Drivers\DshanMCU-F103\fmc.h
-01_freertos_template\fmc.o: ../Core/Inc/usart.h
-01_freertos_template\fmc.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdio.h
-01_freertos_template\fmc.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdarg.h
-01_freertos_template\fmc.o: G:\Keil\ARM\ARMCC\Bin\..\include\string.h

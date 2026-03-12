@@ -73,12 +73,14 @@ static void ZmWriterFlush(ZmWriter *writer, uint16_t valid_len);
 static void ZmWriterAppend(ZmWriter *writer, const uint8_t *data, uint16_t len);
 static void ZmWriterFinalize(ZmWriter *writer);
 
+/* Reset the full ZMODEM session context to its idle state. */
 void BootZModem_Reset(void)
 {
     memset(&s_zm, 0, sizeof(s_zm));
     s_zm.stage = ZM_STAGE_IDLE;
 }
 
+/* Arm the ZMODEM receiver and emit the initial rz/ZRINIT handshake. */
 void BootZModem_Start(const BootZModemConfig *config)
 {
     uint32_t now;
@@ -96,6 +98,7 @@ void BootZModem_Start(const BootZModemConfig *config)
     ZmSendHexHeader(ZM_ZRINIT, ZM_ZRINIT_FLAGS);
 }
 
+/* Append new UART bytes and drive the ZMODEM parser forward. */
 void BootZModem_ProcessBytes(const uint8_t *data, uint16_t len)
 {
     if ((s_zm.active == 0U) || (data == 0) || (len == 0U)) { return; }
@@ -106,6 +109,7 @@ void BootZModem_ProcessBytes(const uint8_t *data, uint16_t len)
     ZmService();
 }
 
+/* Handle handshake retransmission and finish timeouts. */
 void BootZModem_Poll(void)
 {
     uint32_t now;
@@ -129,8 +133,10 @@ void BootZModem_Poll(void)
         ((uint32_t)(now - s_zm.last_activity_tick) >= ZM_FINISH_TIMEOUT_MS)) { ZmFinish(); }
 }
 
+/* Report whether ZMODEM currently owns the UART receive stream. */
 uint8_t BootZModem_IsActive(void) { return s_zm.active; }
 
+/* Return and clear the completion flag consumed by the bootloader menu. */
 uint8_t BootZModem_TakeCompletionFlag(void)
 {
     uint8_t pending;
@@ -139,6 +145,7 @@ uint8_t BootZModem_TakeCompletionFlag(void)
     return pending;
 }
 
+/* Run the stage-specific ZMODEM parser until it needs more input. */
 static void ZmService(void)
 {
     uint8_t running;
@@ -177,9 +184,13 @@ static void ZmService(void)
     }
 }
 
+/* Send one protocol byte over USART1. */
 static void ZmSendByte(uint8_t data) { HAL_UART_Transmit(&huart1, &data, 1U, 0xFFFFU); }
+
+/* Send one short protocol string over USART1. */
 static void ZmSendString(const char *text) { HAL_UART_Transmit(&huart1, (uint8_t *)text, (uint16_t)strlen(text), 0xFFFFU); }
 
+/* Encode one byte as two lowercase hexadecimal characters. */
 static void ZmSendHexByte(uint8_t value)
 {
     static const char lut[] = "0123456789abcdef";
@@ -187,6 +198,7 @@ static void ZmSendHexByte(uint8_t value)
     ZmSendByte((uint8_t)lut[value & 0x0FU]);
 }
 
+/* Emit a ZMODEM hex header with CRC16 protection. */
 static void ZmSendHexHeader(uint8_t type, uint32_t position)
 {
     uint8_t bytes[5];
@@ -203,6 +215,7 @@ static void ZmSendHexHeader(uint8_t type, uint32_t position)
     if ((type != ZM_ZACK) && (type != ZM_ZFIN)) { ZmSendByte(0x11U); }
 }
 
+/* Decode one possibly escaped ZMODEM data byte from a byte stream. */
 static ZmParseStatus ZmReadEscaped(const uint8_t *buf, uint16_t available, uint16_t *offset, uint8_t *value)
 {
     uint8_t code;
@@ -219,6 +232,7 @@ static ZmParseStatus ZmReadEscaped(const uint8_t *buf, uint16_t available, uint1
     return ZM_PARSE_OK;
 }
 
+/* Parse one ZMODEM header frame when the RX buffer already contains enough data. */
 static ZmParseStatus ZmTryConsumeHeader(ZmHeader *header)
 {
     uint16_t start;
@@ -326,6 +340,7 @@ static ZmParseStatus ZmTryConsumeHeader(ZmHeader *header)
     return ZM_PARSE_NEED_MORE;
 }
 
+/* Parse one ZMODEM data subpacket and validate its CRC. */
 static ZmParseStatus ZmTryConsumeSubpacket(ZmSubpacket *subpacket)
 {
     uint16_t offset;
@@ -402,6 +417,7 @@ static ZmParseStatus ZmTryConsumeSubpacket(ZmSubpacket *subpacket)
     return ZM_PARSE_NEED_MORE;
 }
 
+/* Drop bytes that were already parsed from the shared protocol RX buffer. */
 static void ZmDiscard(uint16_t len)
 {
     if (len >= s_zm.rx_count) { s_zm.rx_count = 0U; return; }
@@ -409,6 +425,7 @@ static void ZmDiscard(uint16_t len)
     s_zm.rx_count = (uint16_t)(s_zm.rx_count - len);
 }
 
+/* React to one parsed ZMODEM header based on its frame type. */
 static void ZmHandleHeader(const ZmHeader *header)
 {
     switch (header->type)
@@ -447,6 +464,7 @@ static void ZmHandleHeader(const ZmHeader *header)
     }
 }
 
+/* Consume the file-information subpacket and request the file payload. */
 static void ZmHandleFileInfo(const ZmSubpacket *subpacket)
 {
     (void)subpacket;
@@ -454,6 +472,7 @@ static void ZmHandleFileInfo(const ZmSubpacket *subpacket)
     ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len);
 }
 
+/* Accept sender-init data and continue with normal file reception. */
 static void ZmHandleZSInit(const ZmSubpacket *subpacket)
 {
     (void)subpacket;
@@ -461,6 +480,7 @@ static void ZmHandleZSInit(const ZmSubpacket *subpacket)
     ZmSendHexHeader(ZM_ZACK, s_zm.writer.total_len);
 }
 
+/* Commit one ZMODEM data subpacket into the page writer. */
 static void ZmHandleData(const ZmSubpacket *subpacket)
 {
     ZmWriterAppend(&s_zm.writer, g_boot_proto_sub_buf, subpacket->data_len);
@@ -468,6 +488,7 @@ static void ZmHandleData(const ZmSubpacket *subpacket)
     if ((subpacket->frame_end == ZM_ZCRCE) || (subpacket->frame_end == ZM_ZCRCW)) { s_zm.stage = ZM_STAGE_WAIT_HEADER; }
 }
 
+/* Ask the sender to resume from the current committed byte offset. */
 static void ZmRequestResume(void)
 {
     s_zm.rx_count = 0U;
@@ -475,6 +496,7 @@ static void ZmRequestResume(void)
     ZmSendHexHeader(ZM_ZRPOS, s_zm.writer.total_len);
 }
 
+/* Abort the active ZMODEM session and leave the menu responsive again. */
 static void ZmAbort(const char *message)
 {
     if (message != 0) { printf("%s", message); }
@@ -485,6 +507,7 @@ static void ZmAbort(const char *message)
     s_zm.completion_pending = 1U;
 }
 
+/* Finish the session and reset the MCU when APP A was updated. */
 static void ZmFinish(void)
 {
     uint8_t is_app;
@@ -497,6 +520,7 @@ static void ZmFinish(void)
     if (is_app != 0U) { mdelay(100U); NVIC_SystemReset(); }
 }
 
+/* Consume the trailing OO sequence sent after ZFIN. */
 static void ZmHandleOO(void)
 {
     uint8_t value;
@@ -509,6 +533,7 @@ static void ZmHandleOO(void)
     if (s_zm.oo_count == 0U) { ZmFinish(); }
 }
 
+/* Prepare the page writer used by both APP A and W25Q64 targets. */
 static void ZmWriterInit(ZmWriter *writer, BootZModemTarget target, uint8_t block_num)
 {
     memset(writer, 0, sizeof(*writer));
@@ -517,6 +542,7 @@ static void ZmWriterInit(ZmWriter *writer, BootZModemTarget target, uint8_t bloc
     ZmWriterResetPage(writer);
 }
 
+/* Erase the destination storage on the first write of the session. */
 static void ZmWriterPrepare(ZmWriter *writer)
 {
     if (writer->prepared != 0U) { return; }
@@ -525,12 +551,14 @@ static void ZmWriterPrepare(ZmWriter *writer)
     else { OTA_Info.Firelen[writer->block_num] = 0U; W25Q64_Erase64K(writer->block_num); }
 }
 
+/* Reset the scratch page buffer back to the erased pattern. */
 static void ZmWriterResetPage(ZmWriter *writer)
 {
     memset(BOOT_PROTO_PAGE_BUF, 0xFF, BOOT_PROTO_PAGE_BUF_SIZE);
     writer->page_len = 0U;
 }
 
+/* Flush the staged page buffer into internal flash or external SPI flash. */
 static void ZmWriterFlush(ZmWriter *writer, uint16_t valid_len)
 {
     uint16_t aligned_len;
@@ -560,6 +588,7 @@ static void ZmWriterFlush(ZmWriter *writer, uint16_t valid_len)
     ZmWriterResetPage(writer);
 }
 
+/* Append incoming bytes into the page buffer and flush when it fills up. */
 static void ZmWriterAppend(ZmWriter *writer, const uint8_t *data, uint16_t len)
 {
     uint16_t chunk;
@@ -575,6 +604,7 @@ static void ZmWriterAppend(ZmWriter *writer, const uint8_t *data, uint16_t len)
     }
 }
 
+/* Write the final partial page and persist metadata for external flash targets. */
 static void ZmWriterFinalize(ZmWriter *writer)
 {
     if (writer->page_len > 0U) { ZmWriterFlush(writer, writer->page_len); }

@@ -337,7 +337,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;../Drivers/DshanMCU-F103;../Drivers/DshanMCU-F103/crc</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;..\Drivers\Hardware;..\Drivers\Hardware\crc</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -774,67 +774,67 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>Drivers/DshanMCU-F103</GroupName>
+          <GroupName>Hardware</GroupName>
           <Files>
-            <File>
-              <FileName>driver_timer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\driver_timer.c</FilePath>
-            </File>
             <File>
               <FileName>AT24C02.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\AT24C02.c</FilePath>
-            </File>
-            <File>
-              <FileName>fmc.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\fmc.c</FilePath>
-            </File>
-            <File>
-              <FileName>iic.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\iic.c</FilePath>
+              <FilePath>..\Drivers\Hardware\AT24C02.c</FilePath>
             </File>
             <File>
               <FileName>boot.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\boot.c</FilePath>
+              <FilePath>..\Drivers\Hardware\boot.c</FilePath>
             </File>
             <File>
               <FileName>boot_proto_buffer.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\boot_proto_buffer.c</FilePath>
-            </File>
-            <File>
-              <FileName>boot_zmodem.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\boot_zmodem.c</FilePath>
-            </File>
-            <File>
-              <FileName>boot_ymodem.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\boot_ymodem.c</FilePath>
+              <FilePath>..\Drivers\Hardware\boot_proto_buffer.c</FilePath>
             </File>
             <File>
               <FileName>boot_xmodem.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\boot_xmodem.c</FilePath>
+              <FilePath>..\Drivers\Hardware\boot_xmodem.c</FilePath>
+            </File>
+            <File>
+              <FileName>boot_ymodem.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\Hardware\boot_ymodem.c</FilePath>
+            </File>
+            <File>
+              <FileName>boot_zmodem.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\Hardware\boot_zmodem.c</FilePath>
+            </File>
+            <File>
+              <FileName>driver_timer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\Hardware\driver_timer.c</FilePath>
+            </File>
+            <File>
+              <FileName>fmc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\Hardware\fmc.c</FilePath>
+            </File>
+            <File>
+              <FileName>iic.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Drivers\Hardware\iic.c</FilePath>
             </File>
             <File>
               <FileName>w25q64.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\w25q64.c</FilePath>
+              <FilePath>..\Drivers\Hardware\w25q64.c</FilePath>
             </File>
           </Files>
         </Group>
         <Group>
-          <GroupName>Drivers/DshanMCU-F103/crc</GroupName>
+          <GroupName>Crc</GroupName>
           <Files>
             <File>
               <FileName>boot_crc.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\DshanMCU-F103\crc\boot_crc.c</FilePath>
+              <FilePath>..\Drivers\Hardware\crc\boot_crc.c</FilePath>
             </File>
           </Files>
         </Group>

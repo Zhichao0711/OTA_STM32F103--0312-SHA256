@@ -33,11 +33,13 @@ static void BootXModem_WriteFlashTail(void);
 static void BootXModem_WriteToW25Q64(uint32_t group_index);
 static void BootXModem_FinishTransfer(void);
 
+/* Reset the temporary XMODEM receive buffer state. */
 void BootXModem_Reset(void)
 {
     s_xmodem_rx_cnt = 0U;
 }
 
+/* Periodically emit the XMODEM CRC request while waiting for a sender. */
 void BootXModem_Poll(void)
 {
     uint32_t now;
@@ -55,6 +57,7 @@ void BootXModem_Poll(void)
     }
 }
 
+/* Buffer incoming UART bytes and consume complete XMODEM packets. */
 void BootXModem_ProcessFrame(const uint8_t *data, uint16_t len)
 {
     uint16_t packet_crc;
@@ -130,8 +133,15 @@ void BootXModem_ProcessFrame(const uint8_t *data, uint16_t len)
     }
 }
 
+/* Drop bytes that were already parsed from the shared protocol RX buffer. */
 static void BootXModem_ConsumeBytes(uint16_t count)
 {
+    if (count >= s_xmodem_rx_cnt)
+    {
+        s_xmodem_rx_cnt = 0U;
+        return;
+    }
+
     if (s_xmodem_rx_cnt > count)
     {
         memmove(g_boot_proto_rx_buf, &g_boot_proto_rx_buf[count], s_xmodem_rx_cnt - count);
@@ -140,6 +150,7 @@ static void BootXModem_ConsumeBytes(uint16_t count)
     s_xmodem_rx_cnt = (uint16_t)(s_xmodem_rx_cnt - count);
 }
 
+/* Flush one fully assembled 1 KiB buffer either to APP A or to W25Q64. */
 static void BootXModem_WriteFlashPage(void)
 {
     uint32_t page_index;
@@ -156,6 +167,7 @@ static void BootXModem_WriteFlashPage(void)
                       (uint32_t *)UpdataA.UpDatabuff, ST32F1_PAGE_SIZE);
 }
 
+/* Flush the final partial XMODEM buffer when EOT arrives. */
 static void BootXModem_WriteFlashTail(void)
 {
     uint32_t page_index;
@@ -174,6 +186,7 @@ static void BootXModem_WriteFlashTail(void)
                       (uint32_t *)UpdataA.UpDatabuff, tail_len);
 }
 
+/* Write one 1 KiB firmware chunk into four consecutive W25Q64 pages. */
 static void BootXModem_WriteToW25Q64(uint32_t group_index)
 {
     uint32_t page_index;
@@ -189,6 +202,7 @@ static void BootXModem_WriteToW25Q64(uint32_t group_index)
     }
 }
 
+/* Finalize the XMODEM session and persist metadata when needed. */
 static void BootXModem_FinishTransfer(void)
 {
     BootStaFlag &= ~IAP_XMODEMD_FLAG;

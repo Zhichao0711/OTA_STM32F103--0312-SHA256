@@ -1,4 +1,4 @@
-/* USER CODE BEGIN Header */
+﻿/* USER CODE BEGIN Header */
 /**
   ******************************************************************************
   * @file           : main.c
@@ -58,7 +58,7 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
+static void Main_HandlePendingAppUpdate(void);
 
 /* USER CODE END PFP */
 
@@ -66,46 +66,97 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 
 /**
- * @brief ͨ��ѭ��������
- * @note  ��Flashд�롢���ݶ�ȡ��ѭ��������ʹ��
- *        ��Ϊ��ʱ��������������ջ�ռ�ʹ��
- */
-uint32_t i;
-
-/**
- * @brief OTA(��������)��Ϣ���ƿ�
- * @note  �洢OTA������ص�������Ϣ��������
- *        - OTA������־λ
- *        - �汾����Ϣ  
- *        - �̼����Ⱥ�У����Ϣ
- *        - ����״̬��¼
- *        ���ݴ洢��AT24C02 EEPROM�У��ϵ粻��ʧ
+ * @brief OTA(空中升级)信息控制块
+ * @note  存储OTA升级相关的所有信息，包括：
+ *        - OTA升级标志位
+ *        - 版本号信息
+ *        - 固件长度和校验信息
+ *        - 升级状态记录
+ *        数据存储在AT24C02 EEPROM中，断电不丢失
  */
 OTA_InfoCB OTA_Info;
 
 /**
- * @brief A���̼����¿��ƿ�
- * @note  ����A���̼����¹��̵�ר�ýṹ�壬������
- *        - XModemЭ����ز���(��ʱ��������š�CRCУ��)
- *        - ���ݻ�����(���ڻ�����յĹ̼�����)
- *        - W25Q64�ⲿFlash����
- *        ��Ҫ�ڴ���IAP���غ��ⲿFlash������A��ʱʹ��
+ * @brief A区固件更新控制块
+ * @note  管理A区固件更新过程的专用结构体，包含：
+ *        - XModem协议相关参数(定时器、包序号、CRC校验)
+ *        - 数据缓冲区(用于缓存接收的固件数据)
+ *        - W25Q64外部Flash块编号
+ *        主要在串口IAP下载和外部Flash拷贝到A区时使用
  */
 UpDataA_CB UpdataA;
 
 /**
- * @brief Bootloader״̬��־�Ĵ���
- * @note  ʹ��λ��ʽ��¼Bootloader��ǰ����״̬��������
- *        - IAP_XMODEMC_FLAG: XModem������Ʊ�־
- *        - IAP_XMODEMD_FLAG: XModem���ݽ��ձ�־  
- *        - UPDATA_A_FLAG: A�����½����б�־
- *        - SET_VERSION_FLAG: �汾������ģʽ��־
- *        - CMD_5_FLAG: ����5(���ص��ⲿFlash)ִ�б�־
- *        - CMD_6_FLAG: ����6(ʹ���ⲿFlash����)ִ�б�־
- *        - CMD5_XMODEM_FLAG: ���ص��ⲿFlash��XModem��־
- *        ͨ��λ����������á�������ж�
+ * @brief Bootloader状态标志寄存器
+ * @note  使用位域方式记录Bootloader当前运行状态，包括：
+ *        - IAP_XMODEMC_FLAG: XModem传输控制标志
+ *        - IAP_XMODEMD_FLAG: XModem数据接收标志
+ *        - UPDATA_A_FLAG: A区更新进行中标志
+ *        - SET_VERSION_FLAG: 版本号设置模式标志
+ *        - CMD_5_FLAG: 命令5(下载到外部Flash)执行标志
+ *        - CMD_6_FLAG: 命令6(使用外部Flash程序)执行标志
+ *        - CMD5_XMODEM_FLAG: 下载到外部Flash的XModem标志
+ *        通过位运算进行设置、清除和判断
  */
 uint32_t BootStaFlag;
+
+/**
+ * @brief 将外部 Flash 中缓存的固件镜像写回到 APP A 区。
+ * @note  仅在 `UPDATA_A_FLAG` 被置位时调用，执行完成后会触发复位。
+ */
+static void Main_HandlePendingAppUpdate(void)
+{
+    uint32_t page_index;
+    uint32_t remaining_len;
+    uint32_t image_len;
+
+    if ((BootStaFlag & UPDATA_A_FLAG) == 0U)
+    {
+        return;
+    }
+
+    image_len = OTA_Info.Firelen[UpdataA.W25Q64_BlockNum];
+    printf("Firmware length: %lu bytes\r\n", (unsigned long)image_len);
+
+    if ((image_len % 4U) != 0U)
+    {
+        printf("Invalid firmware length\r\n");
+        BootStaFlag &= ~UPDATA_A_FLAG;
+        return;
+    }
+
+    ST32F1_EraseFlash(ST32F1_A_START_PAGE, ST32F1_A_PAGE_NUM);
+
+    for (page_index = 0U; page_index < image_len / ST32F1_PAGE_SIZE; page_index++)
+    {
+        W25Q64_Read(UpdataA.UpDatabuff,
+                    page_index * ST32F1_PAGE_SIZE + UpdataA.W25Q64_BlockNum * 64U * 1024U,
+                    ST32F1_PAGE_SIZE);
+        ST32F1_WriteFlash(ST32F1_A_START_ADDR + page_index * ST32F1_PAGE_SIZE,
+                          (const uint32_t *)UpdataA.UpDatabuff,
+                          ST32F1_PAGE_SIZE);
+    }
+
+    remaining_len = image_len % ST32F1_PAGE_SIZE;
+    if (remaining_len != 0U)
+    {
+        W25Q64_Read(UpdataA.UpDatabuff,
+                    page_index * ST32F1_PAGE_SIZE + UpdataA.W25Q64_BlockNum * 64U * 1024U,
+                    (uint16_t)remaining_len);
+        ST32F1_WriteFlash(ST32F1_A_START_ADDR + page_index * ST32F1_PAGE_SIZE,
+                          (const uint32_t *)UpdataA.UpDatabuff,
+                          (uint16_t)remaining_len);
+    }
+
+    if (UpdataA.W25Q64_BlockNum == 0U)
+    {
+        OTA_Info.OTA_flag = 0U;
+        AT24C02_WriteOTAInfo();
+    }
+
+    printf("APP A update completed\r\n");
+    NVIC_SystemReset();
+}
 
 /* USER CODE END 0 */
 
@@ -172,36 +223,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    if (BootStaFlag & UPDATA_A_FLAG)
-    {
-      printf("Firmware length: %d bytes\r\n", OTA_Info.Firelen[UpdataA.W25Q64_BlockNum]);
-      if ((OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] % 4U) == 0U)
-      {
-        ST32F1_EraseFlash(ST32F1_A_START_PAGE, ST32F1_A_PAGE_NUM);
-        for (i = 0; i < OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] / ST32F1_PAGE_SIZE; i++)
-        {
-          W25Q64_Read(UpdataA.UpDatabuff, i * 1024U + UpdataA.W25Q64_BlockNum * 64U * 1024U, ST32F1_PAGE_SIZE);
-          ST32F1_WriteFlash(ST32F1_A_START_ADDR + i * ST32F1_PAGE_SIZE, (uint32_t *)UpdataA.UpDatabuff, ST32F1_PAGE_SIZE);
-        }
-        if ((OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] % 1024U) != 0U)
-        {
-          W25Q64_Read(UpdataA.UpDatabuff, i * 1024U + UpdataA.W25Q64_BlockNum * 64U * 1024U, OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] % 1024U);
-          ST32F1_WriteFlash(ST32F1_A_START_ADDR + i * ST32F1_PAGE_SIZE, (uint32_t *)UpdataA.UpDatabuff, OTA_Info.Firelen[UpdataA.W25Q64_BlockNum] % 1024U);
-        }
-        if (UpdataA.W25Q64_BlockNum == 0U)
-        {
-          OTA_Info.OTA_flag = 0U;
-          AT24C02_WriteOTAInfo();
-        }
-        printf("APP A update completed\r\n");
-        NVIC_SystemReset();
-      }
-      else
-      {
-        printf("Invalid firmware length\r\n");
-        BootStaFlag &= ~UPDATA_A_FLAG;
-      }
-    }
+    Main_HandlePendingAppUpdate();
   }
   /* USER CODE END 3 */
 }

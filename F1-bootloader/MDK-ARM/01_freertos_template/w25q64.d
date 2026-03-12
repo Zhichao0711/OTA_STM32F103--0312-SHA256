@@ -1,5 +1,5 @@
-01_freertos_template\w25q64.o: ..\Drivers\DshanMCU-F103\w25q64.c
-01_freertos_template\w25q64.o: ..\Drivers\DshanMCU-F103\w25q64.h
+01_freertos_template\w25q64.o: ..\Drivers\Hardware\w25q64.c
+01_freertos_template\w25q64.o: ..\Drivers\Hardware\w25q64.h
 01_freertos_template\w25q64.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
 01_freertos_template\w25q64.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 01_freertos_template\w25q64.o: ../Core/Inc/stm32f1xx_hal_conf.h
@@ -29,10 +29,5 @@
 01_freertos_template\w25q64.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h
 01_freertos_template\w25q64.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h
 01_freertos_template\w25q64.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h
-01_freertos_template\w25q64.o: ../Core/Inc/usart.h
-01_freertos_template\w25q64.o: ../Core/Inc/main.h
-01_freertos_template\w25q64.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdio.h
-01_freertos_template\w25q64.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdarg.h
-01_freertos_template\w25q64.o: G:\Keil\ARM\ARMCC\Bin\..\include\string.h
-01_freertos_template\w25q64.o: ..\Drivers\DshanMCU-F103\driver_timer.h
 01_freertos_template\w25q64.o: ../Core/Inc/spi.h
+01_freertos_template\w25q64.o: ../Core/Inc/main.h

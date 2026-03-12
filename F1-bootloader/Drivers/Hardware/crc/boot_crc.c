@@ -1,8 +1,9 @@
 #include "boot_crc.h"
 
 #define BOOT_CRC16_CCITT_POLY 0x1021U
-#define BOOT_CRC32_POLY       0xEDB88320UL
+#define BOOT_CRC32_POLY 0xEDB88320UL
 
+/* Fold one byte into an MSB-first CRC16-CCITT accumulator. */
 uint16_t BootCrc16CcittUpdate(uint16_t crc, uint8_t data)
 {
     uint8_t bit;
@@ -23,6 +24,7 @@ uint16_t BootCrc16CcittUpdate(uint16_t crc, uint8_t data)
     return crc;
 }
 
+/* Calculate CRC16-CCITT over a byte buffer. */
 uint16_t BootCrc16CcittCompute(const uint8_t *data, uint16_t len)
 {
     uint16_t crc;
@@ -37,6 +39,7 @@ uint16_t BootCrc16CcittCompute(const uint8_t *data, uint16_t len)
     return crc;
 }
 
+/* Fold one byte into a reflected CRC32 accumulator. */
 uint32_t BootCrc32Update(uint32_t crc, uint8_t data)
 {
     uint8_t bit;
@@ -57,11 +60,13 @@ uint32_t BootCrc32Update(uint32_t crc, uint8_t data)
     return crc;
 }
 
+/* Finalize a reflected CRC32 accumulator by applying the output xor. */
 uint32_t BootCrc32Finalize(uint32_t crc)
 {
     return ~crc;
 }
 
+/* Calculate reflected CRC32 over a byte buffer. */
 uint32_t BootCrc32Compute(const uint8_t *data, uint16_t len)
 {
     uint32_t crc;

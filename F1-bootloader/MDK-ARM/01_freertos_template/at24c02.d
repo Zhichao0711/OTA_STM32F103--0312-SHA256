@@ -1,5 +1,7 @@
-01_freertos_template\at24c02.o: ..\Drivers\DshanMCU-F103\AT24C02.c
-01_freertos_template\at24c02.o: ../Core/Inc/main.h
+01_freertos_template\at24c02.o: ..\Drivers\Hardware\AT24C02.c
+01_freertos_template\at24c02.o: ..\Drivers\Hardware\AT24C02.h
+01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\string.h
 01_freertos_template\at24c02.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 01_freertos_template\at24c02.o: ../Core/Inc/stm32f1xx_hal_conf.h
 01_freertos_template\at24c02.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h
@@ -7,7 +9,6 @@
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Include/core_cm3.h
-01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdint.h
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Include/cmsis_version.h
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Include/cmsis_compiler.h
 01_freertos_template\at24c02.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
@@ -29,10 +30,6 @@
 01_freertos_template\at24c02.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h
 01_freertos_template\at24c02.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h
 01_freertos_template\at24c02.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h
-01_freertos_template\at24c02.o: ..\Drivers\DshanMCU-F103\AT24C02.h
-01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\string.h
-01_freertos_template\at24c02.o: ..\Drivers\DshanMCU-F103\iic.h
-01_freertos_template\at24c02.o: ../Core/Inc/usart.h
-01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdio.h
-01_freertos_template\at24c02.o: G:\Keil\ARM\ARMCC\Bin\..\include\stdarg.h
-01_freertos_template\at24c02.o: ..\Drivers\DshanMCU-F103\driver_timer.h
+01_freertos_template\at24c02.o: ..\Drivers\Hardware\driver_timer.h
+01_freertos_template\at24c02.o: ..\Drivers\Hardware\iic.h
+01_freertos_template\at24c02.o: ../Core/Inc/main.h

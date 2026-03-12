@@ -1,123 +1,65 @@
-
-
 #include "driver_timer.h"
+
 #include "stm32f1xx_hal.h"
 
-/**********************************************************************
- * 函数名称： udelay
- * 功能描述： us级别的延时函数(复制rt-thread的代码)
- * 输入参数： us - 延时多少us
- * 输出参数： 无
- * 返 回 值： 无
- * 修改日期        版本号     修改人	      修改内容
- * -----------------------------------------------
- * 2023/08/03	     V1.0	  韦东山	      创建
- ***********************************************************************/
+extern TIM_HandleTypeDef htim4;
+
+/* Busy-wait in microseconds using the 1 MHz TIM4 time base configured by HAL. */
 void udelay(int us)
 {
-#if 0    
     uint32_t ticks;
-    uint32_t told, tnow, tcnt = 0;
-    uint32_t reload = SysTick->LOAD;
+    uint32_t start;
+    uint32_t now;
+    uint32_t elapsed;
+    uint32_t reload;
 
-    ticks = us * reload / (1000);  /* 假设reload对应1ms */
-    told = SysTick->VAL;
-    while (1)
+    if (us <= 0)
     {
-        tnow = SysTick->VAL;
-        if (tnow != told)
-        {
-            if (tnow < told)
-            {
-                tcnt += told - tnow;
-            }
-            else
-            {
-                tcnt += reload - tnow + told;
-            }
-            told = tnow;
-            if (tcnt >= ticks)
-            {
-                break;
-            }
-        }
+        return;
     }
-#else
-    extern TIM_HandleTypeDef        htim4;
-    TIM_HandleTypeDef *hHalTim = &htim4;
 
-    uint32_t ticks;
-    uint32_t told, tnow, tcnt = 0;
-    uint32_t reload = __HAL_TIM_GET_AUTORELOAD(hHalTim);
+    reload = __HAL_TIM_GET_AUTORELOAD(&htim4) + 1U;
+    ticks = (uint32_t)us;
+    start = __HAL_TIM_GET_COUNTER(&htim4);
+    elapsed = 0U;
 
-    ticks = us * reload / (1000);  /* 假设reload对应1ms */
-    told = __HAL_TIM_GET_COUNTER(hHalTim);
-    while (1)
+    while (elapsed < ticks)
     {
-        tnow = __HAL_TIM_GET_COUNTER(hHalTim);
-        if (tnow != told)
+        now = __HAL_TIM_GET_COUNTER(&htim4);
+        if (now >= start)
         {
-            if (tnow > told)
-            {
-                tcnt += tnow - told;
-            }
-            else
-            {
-                tcnt += reload - told + tnow;
-            }
-            told = tnow;
-            if (tcnt >= ticks)
-            {
-                break;
-            }
+            elapsed += now - start;
         }
+        else
+        {
+            elapsed += reload - start + now;
+        }
+        start = now;
     }
-#endif
 }
 
-
-/**********************************************************************
- * 函数名称： mdelay
- * 功能描述： ms级别的延时函数
- * 输入参数： ms - 延时多少ms
- * 输出参数： 无
- * 返 回 值： 无
- * 修改日期        版本号     修改人	      修改内容
- * -----------------------------------------------
- * 2023/08/03	     V1.0	  韦东山	      创建
- ***********************************************************************/
+/* Build a millisecond delay from the microsecond helper to keep one timing path. */
 void mdelay(int ms)
 {
-    for (int i = 0; i < ms; i++)
+    int index;
+
+    for (index = 0; index < ms; index++)
+    {
         udelay(1000);
+    }
 }
 
-/**********************************************************************
- * 函数名称： system_get_ns
- * 功能描述： 获得系统时间(单位ns)
- * 输入参数： 无
- * 输出参数： 无
- * 返 回 值： 系统时间(单位ns)
- * 修改日期        版本号     修改人	      修改内容
- * -----------------------------------------------
- * 2023/08/03	     V1.0	  韦东山	      创建
- ***********************************************************************/
+/* Combine the millisecond HAL tick and current TIM4 counter into one timestamp. */
 uint64_t system_get_ns(void)
 {
-    //extern uint32_t HAL_GetTick(void);
-    extern TIM_HandleTypeDef        htim4;
-    TIM_HandleTypeDef *hHalTim = &htim4;
-    
-    uint64_t ns = HAL_GetTick();
-    uint64_t cnt;
+    uint64_t ns;
+    uint64_t counter;
     uint64_t reload;
 
-    cnt = __HAL_TIM_GET_COUNTER(hHalTim);
-    reload = __HAL_TIM_GET_AUTORELOAD(hHalTim);
+    reload = (uint64_t)__HAL_TIM_GET_AUTORELOAD(&htim4) + 1ULL;
+    counter = __HAL_TIM_GET_COUNTER(&htim4);
 
-    ns *= 1000000;
-    ns += cnt * 1000000 / reload;
+    ns = (uint64_t)HAL_GetTick() * 1000000ULL;
+    ns += counter * 1000000ULL / reload;
     return ns;
 }
-
-

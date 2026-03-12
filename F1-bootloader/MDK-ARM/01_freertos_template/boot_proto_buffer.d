@@ -1,5 +1,5 @@
-01_freertos_template\boot_proto_buffer.o: ..\Drivers\DshanMCU-F103\boot_proto_buffer.c
-01_freertos_template\boot_proto_buffer.o: ..\Drivers\DshanMCU-F103\boot_proto_buffer.h
+01_freertos_template\boot_proto_buffer.o: ..\Drivers\Hardware\boot_proto_buffer.c
+01_freertos_template\boot_proto_buffer.o: ..\Drivers\Hardware\boot_proto_buffer.h
 01_freertos_template\boot_proto_buffer.o: ../Core/Inc/main.h
 01_freertos_template\boot_proto_buffer.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 01_freertos_template\boot_proto_buffer.o: ../Core/Inc/stm32f1xx_hal_conf.h

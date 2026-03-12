@@ -98,12 +98,14 @@ static void YmWriterFlush(YmWriter *writer, uint16_t valid_len);
 static void YmWriterAppend(YmWriter *writer, const uint8_t *data, uint16_t len);
 static void YmWriterFinalize(YmWriter *writer);
 
+/* Reset the full YMODEM session context to its idle state. */
 void BootYModem_Reset(void)
 {
     memset(&s_ym, 0, sizeof(s_ym));
     s_ym.stage = YM_STAGE_IDLE;
 }
 
+/* Arm the YMODEM receiver and request CRC mode from the sender. */
 void BootYModem_Start(const BootYModemConfig *config)
 {
     uint32_t now;
@@ -124,6 +126,7 @@ void BootYModem_Start(const BootYModemConfig *config)
     YmSendByte((uint8_t)YM_CRC_REQ);
 }
 
+/* Append new UART bytes and drive the YMODEM state machine forward. */
 void BootYModem_ProcessBytes(const uint8_t *data, uint16_t len)
 {
     if ((s_ym.active == 0U) || (data == 0) || (len == 0U))
@@ -143,6 +146,7 @@ void BootYModem_ProcessBytes(const uint8_t *data, uint16_t len)
     YmService();
 }
 
+/* Handle protocol timeouts and resend handshake bytes when required. */
 void BootYModem_Poll(void)
 {
     uint32_t now;
@@ -168,11 +172,13 @@ void BootYModem_Poll(void)
     }
 }
 
+/* Report whether YMODEM currently owns the UART receive stream. */
 uint8_t BootYModem_IsActive(void)
 {
     return s_ym.active;
 }
 
+/* Return and clear the completion flag consumed by the bootloader menu. */
 uint8_t BootYModem_TakeCompletionFlag(void)
 {
     uint8_t pending;
@@ -182,6 +188,7 @@ uint8_t BootYModem_TakeCompletionFlag(void)
     return pending;
 }
 
+/* Consume as many complete YMODEM frames as possible from the RX buffer. */
 static void YmService(void)
 {
     YmPacket packet;
@@ -228,11 +235,13 @@ static void YmService(void)
     }
 }
 
+/* Send one protocol control byte on USART1. */
 static void YmSendByte(uint8_t data)
 {
     HAL_UART_Transmit(&huart1, &data, 1U, 0xFFFFU);
 }
 
+/* Drop bytes that were already parsed from the shared protocol RX buffer. */
 static void YmDiscard(uint16_t len)
 {
     if (len >= s_ym.rx_count)
@@ -245,6 +254,7 @@ static void YmDiscard(uint16_t len)
     s_ym.rx_count = (uint16_t)(s_ym.rx_count - len);
 }
 
+/* Parse one SOH/STX packet when enough bytes are already buffered. */
 static YmParseStatus YmTryConsumePacket(YmPacket *packet)
 {
     uint16_t data_len;
@@ -302,6 +312,7 @@ static YmParseStatus YmTryConsumePacket(YmPacket *packet)
     return YM_PARSE_OK;
 }
 
+/* Extract the decimal file size field from the initial YMODEM header packet. */
 static uint8_t YmParseFileSize(const uint8_t *data, uint16_t len, uint32_t *size)
 {
     uint16_t index;
@@ -350,6 +361,7 @@ static uint8_t YmParseFileSize(const uint8_t *data, uint16_t len, uint32_t *size
     return 1U;
 }
 
+/* Route a parsed packet into the handler for the current YMODEM stage. */
 static void YmHandlePacket(const YmPacket *packet)
 {
     if (s_ym.stage == YM_STAGE_WAIT_FILE_HEADER)
@@ -366,6 +378,7 @@ static void YmHandlePacket(const YmPacket *packet)
     }
 }
 
+/* Accept the first metadata packet and switch into data reception. */
 static void YmHandleFileHeader(const YmPacket *packet)
 {
     uint32_t file_size;
@@ -396,6 +409,7 @@ static void YmHandleFileHeader(const YmPacket *packet)
     YmSendByte((uint8_t)YM_CRC_REQ);
 }
 
+/* Commit one data packet into the page writer and acknowledge it. */
 static void YmHandleDataPacket(const YmPacket *packet)
 {
     uint32_t remaining;
@@ -441,6 +455,7 @@ static void YmHandleDataPacket(const YmPacket *packet)
     YmSendByte(YM_ACK);
 }
 
+/* Handle the empty trailing header that terminates a YMODEM session. */
 static void YmHandleFinalHeader(const YmPacket *packet)
 {
     if (packet->seq != 0U)
@@ -459,6 +474,7 @@ static void YmHandleFinalHeader(const YmPacket *packet)
     YmFinish();
 }
 
+/* Handle the two-step YMODEM EOT handshake. */
 static void YmHandleEot(void)
 {
     YmDiscard(1U);
@@ -482,6 +498,7 @@ static void YmHandleEot(void)
     YmSendByte((uint8_t)YM_CRC_REQ);
 }
 
+/* Cancel the active YMODEM transfer and optionally report why. */
 static void YmAbort(const char *message)
 {
     YmSendByte(YM_CAN);
@@ -493,6 +510,7 @@ static void YmAbort(const char *message)
     BootYModem_Reset();
 }
 
+/* Finalize the transfer, persist metadata, and reset the board if needed. */
 static void YmFinish(void)
 {
     YmWriterFinalize(&s_ym.writer);
@@ -515,6 +533,7 @@ static void YmFinish(void)
     NVIC_SystemReset();
 }
 
+/* Prepare the page writer used by both APP A and W25Q64 targets. */
 static void YmWriterInit(YmWriter *writer, BootYModemTarget target, uint8_t block_num)
 {
     memset(writer, 0, sizeof(*writer));
@@ -523,6 +542,7 @@ static void YmWriterInit(YmWriter *writer, BootYModemTarget target, uint8_t bloc
     YmWriterResetPage(writer);
 }
 
+/* Erase the destination storage on the first write of the session. */
 static void YmWriterPrepare(YmWriter *writer)
 {
     if (writer->prepared != 0U)
@@ -543,12 +563,14 @@ static void YmWriterPrepare(YmWriter *writer)
     writer->prepared = 1U;
 }
 
+/* Reset the scratch page buffer back to the erased pattern. */
 static void YmWriterResetPage(YmWriter *writer)
 {
     writer->page_len = 0U;
     memset(BOOT_PROTO_PAGE_BUF, 0xFF, BOOT_PROTO_PAGE_BUF_SIZE);
 }
 
+/* Flush the staged page buffer into internal flash or external SPI flash. */
 static void YmWriterFlush(YmWriter *writer, uint16_t valid_len)
 {
     uint16_t aligned_len;
@@ -598,6 +620,7 @@ static void YmWriterFlush(YmWriter *writer, uint16_t valid_len)
     YmWriterResetPage(writer);
 }
 
+/* Append incoming bytes into the page buffer and flush when it fills up. */
 static void YmWriterAppend(YmWriter *writer, const uint8_t *data, uint16_t len)
 {
     uint16_t copy_len;
@@ -619,6 +642,7 @@ static void YmWriterAppend(YmWriter *writer, const uint8_t *data, uint16_t len)
     }
 }
 
+/* Write the final partial page, if any buffered bytes are still pending. */
 static void YmWriterFinalize(YmWriter *writer)
 {
     if (writer->page_len != 0U)
