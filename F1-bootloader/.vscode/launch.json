@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "cppdbg",
+      "request": "launch",
+      "args": [],
+      "stopAtEntry": false,
+      "externalConsole": true,
+      "cwd": "h:/BaiduNetdiskDownload/01_FreeRTOS程序_智能家居/01_文档配套的源码/01_freertos_template/01_freertos_template/Core/Src",
+      "program": "h:/BaiduNetdiskDownload/01_FreeRTOS程序_智能家居/01_文档配套的源码/01_freertos_template/01_freertos_template/Core/Src/build/Debug/outDebug",
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}
