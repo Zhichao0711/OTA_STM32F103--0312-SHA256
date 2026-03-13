@@ -1905,9 +1905,9 @@
       </Doc>
       <Doc>
         <Name>..\Drivers\Hardware\boot_zmodem.c</Name>
-        <ColumnNumber>30</ColumnNumber>
-        <TopLine>1</TopLine>
-        <CurrentLine>28</CurrentLine>
+        <ColumnNumber>0</ColumnNumber>
+        <TopLine>46</TopLine>
+        <CurrentLine>66</CurrentLine>
         <Folding>1</Folding>
         <ContractedFolders></ContractedFolders>
         <PaneID>0</PaneID>
@@ -1941,9 +1941,9 @@
       </Doc>
       <Doc>
         <Name>..\Drivers\Hardware\AT24C02.c</Name>
-        <ColumnNumber>29</ColumnNumber>
-        <TopLine>1</TopLine>
-        <CurrentLine>16</CurrentLine>
+        <ColumnNumber>5</ColumnNumber>
+        <TopLine>6</TopLine>
+        <CurrentLine>31</CurrentLine>
         <Folding>1</Folding>
         <ContractedFolders></ContractedFolders>
         <PaneID>0</PaneID>
@@ -1996,8 +1996,8 @@
       <Doc>
         <Name>..\Drivers\Hardware\AT24C02.h</Name>
         <ColumnNumber>0</ColumnNumber>
-        <TopLine>14</TopLine>
-        <CurrentLine>41</CurrentLine>
+        <TopLine>2</TopLine>
+        <CurrentLine>11</CurrentLine>
         <Folding>1</Folding>
         <ContractedFolders></ContractedFolders>
         <PaneID>0</PaneID>

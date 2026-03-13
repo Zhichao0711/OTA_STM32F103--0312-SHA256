@@ -1,7 +1,7 @@
 Dependencies for Project 'f1-bootloader', Target '01_freertos_template': (DO NOT MODIFY !)
 F (startup_stm32f103xb.s)(0x694BDE3A)(--cpu Cortex-M3 -g --apcs=interwork --pd "__MICROLIB SETA 1"-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include--pd "__UVISION_VERSION SETA 524" --pd "_RTE_ SETA 1" --pd "STM32F10X_MD SETA 1"--list startup_stm32f103xb.lst --xref -o 01_freertos_template\startup_stm32f103xb.o --depend 01_freertos_template\startup_stm32f103xb.d)
 F (../Core/Src/main.c)(0x69B2BB4A)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\main.o --omf_browse 01_freertos_template\main.crf --depend 01_freertos_template\main.d)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -44,7 +44,7 @@ I (..\Drivers\Hardware\iic.h)(0x69B2C054)
 I (..\Drivers\Hardware\boot.h)(0x69B2C054)
 F (../Core/Src/gpio.c)(0x694BDDC5)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\gpio.o --omf_browse 01_freertos_template\gpio.crf --depend 01_freertos_template\gpio.d)
 I (../Core/Inc/gpio.h)(0x6497E83B)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -75,7 +75,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 F (../Core/Src/dma.c)(0x694BDE39)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\dma.o --omf_browse 01_freertos_template\dma.crf --depend 01_freertos_template\dma.d)
 I (../Core/Inc/dma.h)(0x694685FD)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -106,7 +106,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 F (../Core/Src/spi.c)(0x694A8DD7)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\spi.o --omf_browse 01_freertos_template\spi.crf --depend 01_freertos_template\spi.d)
 I (../Core/Inc/spi.h)(0x694A8DF6)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -137,7 +137,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 F (../Core/Src/usart.c)(0x69B2B62A)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\usart.o --omf_browse 01_freertos_template\usart.crf --depend 01_freertos_template\usart.d)
 I (../Core/Inc/usart.h)(0x69B2B08E)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -169,7 +169,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (G:\Keil\ARM\ARMCC\include\stdio.h)(0x66D86E32)
 I (G:\Keil\ARM\ARMCC\include\string.h)(0x66A4B64C)
 F (../Core/Src/stm32f1xx_it.c)(0x69B2B823)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\stm32f1xx_it.o --omf_browse 01_freertos_template\stm32f1xx_it.crf --depend 01_freertos_template\stm32f1xx_it.d)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -203,7 +203,7 @@ I (../Core/Inc/usart.h)(0x69B2B08E)
 I (G:\Keil\ARM\ARMCC\include\stdio.h)(0x66D86E32)
 I (G:\Keil\ARM\ARMCC\include\string.h)(0x66A4B64C)
 F (../Core/Src/stm32f1xx_hal_msp.c)(0x694BDE3A)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\stm32f1xx_hal_msp.o --omf_browse 01_freertos_template\stm32f1xx_hal_msp.crf --depend 01_freertos_template\stm32f1xx_hal_msp.d)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -725,7 +725,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_spi.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
-F (..\Drivers\Hardware\AT24C02.c)(0x69B2B5E6)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\at24c02.o --omf_browse 01_freertos_template\at24c02.crf --depend 01_freertos_template\at24c02.d)
+F (..\Drivers\Hardware\AT24C02.c)(0x69B2DD10)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\at24c02.o --omf_browse 01_freertos_template\at24c02.crf --depend 01_freertos_template\at24c02.d)
 I (..\Drivers\Hardware\AT24C02.h)(0x69B2C054)
 I (G:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
 I (G:\Keil\ARM\ARMCC\include\string.h)(0x66A4B64C)
@@ -758,11 +758,11 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (..\Drivers\Hardware\driver_timer.h)(0x69B2C054)
 I (..\Drivers\Hardware\iic.h)(0x69B2C054)
-I (../Core/Inc/main.h)(0x69B2D236)
-F (..\Drivers\Hardware\boot.c)(0x69B2C8A7)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot.o --omf_browse 01_freertos_template\boot.crf --depend 01_freertos_template\boot.d)
+I (../Core/Inc/main.h)(0x69B2DD0E)
+F (..\Drivers\Hardware\boot.c)(0x69B2DE6A)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot.o --omf_browse 01_freertos_template\boot.crf --depend 01_freertos_template\boot.d)
 I (..\Drivers\Hardware\boot.h)(0x69B2C054)
 I (G:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -799,13 +799,13 @@ I (..\Drivers\Hardware\fmc.h)(0x69B2C054)
 I (../Core/Inc/usart.h)(0x69B2B08E)
 I (G:\Keil\ARM\ARMCC\include\stdio.h)(0x66D86E32)
 I (..\Drivers\Hardware\w25q64.h)(0x69B2C054)
-I (..\Drivers\Hardware\boot_zmodem.h)(0x69B2C8D6)
+I (..\Drivers\Hardware\boot_zmodem.h)(0x69B2DD19)
 I (..\Drivers\Hardware\boot_xmodem.h)(0x69B2C8D6)
 I (..\Drivers\Hardware\boot_ymodem.h)(0x69B2C8D6)
 I (..\Drivers\Hardware\driver_timer.h)(0x69B2C054)
 F (..\Drivers\Hardware\boot_proto_buffer.c)(0x69B2B08E)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot_proto_buffer.o --omf_browse 01_freertos_template\boot_proto_buffer.crf --depend 01_freertos_template\boot_proto_buffer.d)
 I (..\Drivers\Hardware\boot_proto_buffer.h)(0x69B2C054)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h)(0x67496D2A)
 I (../Core/Inc/stm32f1xx_hal_conf.h)(0x694BDDC7)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h)(0x67496D2A)
@@ -867,7 +867,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (..\Drivers\Hardware\boot_proto_buffer.h)(0x69B2C054)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (..\Drivers\Hardware\crc\boot_crc.h)(0x69B2C054)
 I (..\Drivers\Hardware\driver_timer.h)(0x69B2C054)
 I (..\Drivers\Hardware\fmc.h)(0x69B2C054)
@@ -907,14 +907,14 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (..\Drivers\Hardware\crc\boot_crc.h)(0x69B2C054)
 I (..\Drivers\Hardware\boot_proto_buffer.h)(0x69B2C054)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (..\Drivers\Hardware\driver_timer.h)(0x69B2C054)
 I (..\Drivers\Hardware\fmc.h)(0x69B2C054)
 I (../Core/Inc/usart.h)(0x69B2B08E)
 I (G:\Keil\ARM\ARMCC\include\stdio.h)(0x66D86E32)
 I (..\Drivers\Hardware\w25q64.h)(0x69B2C054)
-F (..\Drivers\Hardware\boot_zmodem.c)(0x69B2D4A1)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot_zmodem.o --omf_browse 01_freertos_template\boot_zmodem.crf --depend 01_freertos_template\boot_zmodem.d)
-I (..\Drivers\Hardware\boot_zmodem.h)(0x69B2C8D6)
+F (..\Drivers\Hardware\boot_zmodem.c)(0x69B2DD71)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot_zmodem.o --omf_browse 01_freertos_template\boot_zmodem.crf --depend 01_freertos_template\boot_zmodem.d)
+I (..\Drivers\Hardware\boot_zmodem.h)(0x69B2DD19)
 I (G:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
 I (..\Drivers\Hardware\AT24C02.h)(0x69B2C054)
 I (G:\Keil\ARM\ARMCC\include\string.h)(0x66A4B64C)
@@ -948,7 +948,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (..\Drivers\Hardware\boot.h)(0x69B2C054)
 I (..\Drivers\Hardware\crc\boot_crc.h)(0x69B2C054)
 I (..\Drivers\Hardware\boot_proto_buffer.h)(0x69B2C054)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 I (..\Drivers\Hardware\driver_timer.h)(0x69B2C054)
 I (..\Drivers\Hardware\fmc.h)(0x69B2C054)
 I (G:\Keil\ARM\ARMCC\include\stdio.h)(0x66D86E32)
@@ -1076,7 +1076,7 @@ I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim_ex.h)(0x67496D2A)
 I (../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h)(0x67496D2A)
 I (../Core/Inc/spi.h)(0x694A8DF6)
-I (../Core/Inc/main.h)(0x69B2D236)
+I (../Core/Inc/main.h)(0x69B2DD0E)
 F (..\Drivers\Hardware\crc\boot_crc.c)(0x69B2C6FD)(--c99 -c --cpu Cortex-M3 -D__MICROLIB -g -O1 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I ../Drivers/STM32F1xx_HAL_Driver/Inc -I ../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I ../Drivers/CMSIS/Include -I ..\Drivers\Hardware -I ..\Drivers\Hardware\crc-I.\RTE\_01_freertos_template-IG:\Keil\ARM\PACK\ARM\CMSIS\5.6.0\CMSIS\Core\Include-IG:\Keil\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include-D__UVISION_VERSION="524" -D_RTE_ -DSTM32F10X_MD -DUSE_HAL_DRIVER -DSTM32F103xB-o 01_freertos_template\boot_crc.o --omf_browse 01_freertos_template\boot_crc.crf --depend 01_freertos_template\boot_crc.d)
 I (..\Drivers\Hardware\crc\boot_crc.h)(0x69B2C054)
 I (G:\Keil\ARM\ARMCC\include\stdint.h)(0x588B8344)
